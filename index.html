@@ -213,15 +213,38 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .part-link { background: none; border: none; padding: 0; font-family: inherit; font-size: var(--fs-xs); color: var(--accent-text); cursor: pointer; }
 .part-block > .part-link { margin-top: var(--sp-1); display: block; }
 .mono-tx { margin-top: var(--sp-2); border-top: var(--bw) solid var(--border); }
+/* Кнопка-іконка всередині поля (скрін OKX): тапається щодня, тож повний 44px. */
+.pill-icon-btn { flex-shrink: 0; width: var(--tap); height: var(--tap); margin-right: 6px; border: none; border-radius: var(--r-md); background: var(--surface-2); color: var(--accent-text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pill-icon-btn:disabled { cursor: default; }
+.pill-icon-btn svg { width: 22px; height: 22px; }
+.pill-icon-btn .spin { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pill-spin 0.8s linear infinite; }
+@keyframes pill-spin { to { transform: rotate(360deg); } }
+.part-pill.has-action .stepper-unit { padding-right: var(--sp-2); }
+/* Рядок-кнопка, що розгортає список операцій. */
+.tx-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); margin-top: var(--sp-2); padding: 0 var(--sp-3); border: var(--bw) solid var(--border); border-radius: var(--r-md); background: transparent; color: var(--text-secondary); font-family: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.tx-toggle .chev { transition: transform 0.15s; color: var(--text-muted); }
+.tx-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.tx-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 52px; padding: 4px 0; border-bottom: var(--bw) solid var(--border); }
+.tx-row.is-skip .tx-main, .tx-row.is-skip .tx-amt { opacity: 0.45; }
+.tx-row.is-skip .tx-amt, .tx-row.is-skip .tx-name { text-decoration: line-through; }
+.tx-main { flex: 1; min-width: 0; }
+.tx-name { font-size: var(--fs-sm); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-sub { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
+.tx-amt { flex-shrink: 0; display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.tx-amt input { width: 84px; text-align: right; font: inherit; color: inherit; background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
+.tx-amt input:focus { outline: none; border-color: var(--accent); }
+.tx-amt .cur { color: var(--text-muted); min-width: 10px; }
+.tx-btn { flex-shrink: 0; width: var(--tap); height: var(--tap); border: none; border-radius: var(--r-md); background: var(--surface-2); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.tx-btn svg { width: 18px; height: 18px; }
 .mono-tx-row { display: flex; gap: var(--sp-2); font-size: var(--fs-xs); padding: 6px 0; border-bottom: var(--bw) solid var(--border); color: var(--text-secondary); }
 .mono-tx-row.is-skip { opacity: 0.55; }
 .mono-tx-time { color: var(--text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .mono-tx-desc { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tx-x { flex-shrink: 0; min-width: var(--tap-sm); min-height: var(--tap-sm); margin: -8px -6px -8px 0; border: none; background: none; color: var(--text-muted); font-size: var(--fs-sm); cursor: pointer; }
 .okx-rev-row { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 0; border-bottom: var(--bw) solid var(--border); font-size: var(--fs-sm); }
 .okx-rev-row.is-off .okx-rev-name, .okx-rev-row.is-off input { text-decoration: line-through; opacity: 0.45; }
+.okx-rev-row .tx-btn { margin-left: var(--sp-1); }
 .okx-rev-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.okx-rev-row input { width: 96px; flex-shrink: 0; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 6px 8px; min-height: var(--tap-sm); }
+.okx-rev-row input { width: 96px; flex-shrink: 0; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
 .okx-rev-cur { flex-shrink: 0; color: var(--text-muted); width: 14px; }
 .okx-rev-note { font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--sp-2); line-height: var(--lh-caption); }
 .mono-tx-amt { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-primary); }
@@ -403,7 +426,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v38 · скрін OKX за свій день, правка й видалення сум, однакова висота полів</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v39 · зручніший скрін OKX і список операцій, без калькулятора</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1249,11 +1272,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   $('sync-status').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('sync-status').click(); } });
 
   // ---------- Степер ----------
-  // ---- Калькулятор у полі суми ----
-  // Поле приймає вираз "120+350+80": у банку суми видно окремими платежами, і
-  // раніше їх доводилось рахувати в окремому калькуляторі. Зберігається завжди
-  // сума. Числова клавіатура iOS не має клавіші "+", тому плюс дописує окрема
-  // кнопка (див. calcBtn нижче) — так само, як мінус вирішено кнопкою ±.
+  // ---- Розбір суми з поля ----
+  // Колись поле приймало вираз "120+350" (калькулятор) — його прибрано, тож
+  // поля ще й вирізають "+" після normalizeExpr. Функції лишились спільними:
+  // вони ж чистять кому/крапку й мінус.
   function normalizeExpr(raw){
     var s = String(raw).replace(/,/g, '.').replace(/[^0-9+.\-]/g, '').replace(/\++/g, '+');
     return s.split('+').map(function(t){
@@ -1281,20 +1303,20 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     return (n < 0 ? '-' : '') + '₴' + abs.toLocaleString('uk-UA', { minimumFractionDigits: abs % 1 ? 2 : 0, maximumFractionDigits: 2 });
   }
 
-  // Поле вводу, кнопка "+ додати суму" (калькулятор), перемикач знаку ±
-  // і, за opts.withDone, "Готово". Будова у ДВА рядки: поле на всю ширину
-  // (раніше воно стискалось до ~80px між кнопками — на вираз "120+350+80" не
-  // вистачало б місця), кнопки — під ним.
+  // Поле вводу, перемикач знаку ± і, за opts.withDone, "Готово". Будова у ДВА
+  // рядки: поле на всю ширину, кнопки — під ним. Калькулятор ("120+350",
+  // кнопка "+ додати суму") прибрано за проханням Іллі (грудень 2026):
+  // виявився незручним. Поле приймає лише одне число.
   function stepperPill(value, onLive, onCommit, opts){
     opts = opts || {};
     var outer = document.createElement('div'); outer.style.cssText = 'position:relative; display:flex; flex-direction:column; gap:var(--sp-2); flex:1; min-width:0;';
     var row1 = document.createElement('div'); row1.style.cssText = 'display:flex; align-items:center; gap:var(--sp-2);';
     var wrap = document.createElement('div'); wrap.className = 'stepper-pill';
-    // type="text", а не "number": у полі має поміститись вираз із плюсами.
-    // inputMode="decimal" — цифри й кома (банк показує копійки); "+" дописує кнопка.
+    // type="text" + inputMode="decimal": цифри й кома (банк показує копійки);
+    // type="number" на iOS не приймає кому.
     var input = document.createElement('input'); input.className = 'pill-input'; input.type = 'text';
     input.inputMode = 'decimal'; input.enterKeyHint = 'done'; input.autocomplete = 'off'; input.spellcheck = false;
-    input.setAttribute('autocapitalize', 'off'); input.placeholder = 'сума або 120+350';
+    input.setAttribute('autocapitalize', 'off'); input.placeholder = 'сума';
     input.value = (value !== null && value !== undefined) ? String(value) : '';
     wrap.appendChild(input);
     var unitEl = document.createElement('span'); unitEl.className = 'stepper-unit'; unitEl.textContent = '₴';
@@ -1302,9 +1324,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     row1.appendChild(wrap);
     outer.appendChild(row1);
 
-    var sumEl = document.createElement('div');
-    sumEl.style.cssText = 'display:none; font-size:var(--fs-sm); font-weight:600; color:var(--accent-text); font-variant-numeric:tabular-nums;';
-    outer.appendChild(sumEl);
 
     function total(){ return evalExpr(input.value); }
     function refreshExtras(){
@@ -1314,22 +1333,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       signBtn.setAttribute('aria-label', signBtn.title);
       signBtn.style.color = negative ? C_DANGER : 'var(--text-primary)';
       signBtn.style.borderColor = negative ? C_DANGER : 'var(--border-strong)';
-      if (input.value.indexOf('+') !== -1 && cur !== null){
-        sumEl.textContent = 'Разом ' + fmtMoneyExact(cur); sumEl.style.display = '';
-      } else {
-        sumEl.style.display = 'none';
-      }
     }
-    // Перемикач знаку працює із сумою виразу, не з "сирим" текстом.
     function commit(v){ var rounded = Math.round(v * 100) / 100; input.value = String(rounded); onLive(rounded); onCommit(); refreshExtras(); }
 
-    // keepEditing: тап по "+ додати суму" не повинен вважатись завершенням
-    // вводу. Без цього blur (він настає ПІСЛЯ pointerdown) згортав би вираз у
-    // суму й перемальовував картку (onCommit → render()), а разом із нею —
-    // губив би клавіатуру й дописаний плюс.
+    // keepEditing: тап по ± не повинен вважатись завершенням вводу. Без цього
+    // blur (він настає ПІСЛЯ pointerdown) перемальовував би картку
+    // (onCommit → render()) ДО кліку, і знак не змінився б.
     var keepEditing = false;
     input.oninput = function(){
-      var raw = input.value, norm = normalizeExpr(raw);
+      var raw = input.value, norm = normalizeExpr(raw).replace(/\+/g, '');
       if (norm !== raw){
         var pos = input.selectionStart;
         input.value = norm;
@@ -1340,50 +1352,27 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     input.onfocus = function(){ keepEditing = false; input.select(); };
     input.onblur = function(){
       if (keepEditing) return;
-      // Завершили ввід: вираз "120+350" згортаємо в одну суму.
-      if (input.value.indexOf('+') !== -1){ var t = total(); input.value = t === null ? '' : String(t); }
       onCommit(); refreshExtras();
     };
     input.addEventListener('keydown', function(e){ if (e.key === 'Enter') input.blur(); });
 
     var row2 = document.createElement('div'); row2.style.cssText = 'display:flex; gap:var(--sp-2);';
-    // Калькулятор: дописує "+" у кінець виразу й лишає клавіатуру відкритою.
-    var calcBtn = document.createElement('button'); calcBtn.type = 'button';
-    calcBtn.style.cssText = 'flex:1; min-width:0; height:var(--tap); border:var(--bw) solid var(--accent); border-radius:var(--r-md); background:transparent; color:var(--accent-text); font-family:inherit; font-size:var(--fs-md); font-weight:600; cursor:pointer; white-space:nowrap;';
-    calcBtn.textContent = '+ додати суму';
-    calcBtn.title = 'Додати ще одну суму до цієї (напр., кілька платежів з банку)';
-    calcBtn.setAttribute('aria-label', 'Додати ще одну суму до цієї');
-    calcBtn.addEventListener('pointerdown', function(){ keepEditing = true; });
-    // Не віддаємо фокус кнопці (десктоп): інакше поле втрачає фокус і клавіатура зникає.
-    calcBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });
-    calcBtn.onclick = function(){
-      keepEditing = false;
-      var v = input.value, last = v.charAt(v.length - 1);
-      // Плюс лише після числа: порожнє поле чи вже стоїть "+" — нічого не дописуємо.
-      if (v !== '' && last !== '+' && last !== '-') input.value = v + '+';
-      input.focus();
-      try { input.setSelectionRange(input.value.length, input.value.length); } catch(e){}
-      refreshExtras();
-    };
-
     // Перемикач знаку — для "повернули гроші за покупку": витрата дня має бути
     // від'ємною. Явна кнопка, бо числова клавіатура мобільних не має мінуса.
     var signBtn = document.createElement('button'); signBtn.type = 'button';
     signBtn.style.cssText = 'width:var(--tap); height:var(--tap); flex-shrink:0; border:var(--bw) solid var(--border-strong); border-radius:var(--r-md); background:transparent; color:var(--text-primary); font-family:inherit; font-size:var(--fs-md); font-weight:500; cursor:pointer; white-space:nowrap;';
     signBtn.textContent = '±';
-    // Те саме, що в "+ додати суму": тап по ± не повинен спершу завершувати
-    // ввід (blur згорнув би вираз і перемалював картку ДО кліку, і знак не змінився б).
     signBtn.addEventListener('pointerdown', function(){ keepEditing = true; });
     signBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });
     signBtn.onclick = function(){ keepEditing = false; var cur = total() || 0; commit(-cur); };
 
-    row2.appendChild(calcBtn); row2.appendChild(signBtn);
+    row2.appendChild(signBtn);
     // "Готово" — на iOS у числовій клавіатурі немає Return, тож без явної кнопки
     // єдиний спосіб завершити ввід — неявний тап поза полем. Значення вже
     // збережено наживо, кнопка лише знімає фокус.
     if (opts.withDone){
       var doneBtn = document.createElement('button'); doneBtn.type = 'button'; doneBtn.className = 'fill-btn';
-      doneBtn.style.minHeight = 'var(--tap)'; doneBtn.style.borderRadius = 'var(--r-md)';
+      doneBtn.style.minHeight = 'var(--tap)'; doneBtn.style.borderRadius = 'var(--r-md)'; doneBtn.style.flex = '1';
       doneBtn.textContent = 'Готово';
       doneBtn.onclick = function(){ input.blur(); };
       row2.appendChild(doneBtn);
@@ -1843,26 +1832,26 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var sym = it.cur === 'UAH' ? 'UAH' : (it.cur === 'EUR' ? '€' : '$');
     return (it.value < 0 ? '-' : '') + sym + Math.abs(it.value).toFixed(2) + '\n' + it.merchant;
   }
-  function fmtOkxShotItem(it){
-    var sym = it.cur === 'UAH' ? '₴' : (it.cur === 'EUR' ? '€' : '$');
-    return pad2(it.d) + '.' + pad2(it.m + 1) + '  ' + it.merchant + '  ' + (it.value < 0 ? '+' : '−') + sym + Math.abs(it.value).toFixed(2);
-  }
   // Стан імпорту показуємо прямо на кнопках «+ скрін» (їх може бути кілька —
   // картка «Сьогодні» й розгорнуті дні), підсумок і помилки — модалкою.
   var okxShotBusy = '';
+  function paintOkxShotBtn(b){
+    b.innerHTML = okxShotBusy ? '<span class="spin"></span>' : ICON_PHOTO;
+    b.disabled = !!okxShotBusy;
+    b.setAttribute('aria-label', okxShotBusy ? 'Розпізнаю скрін…' : 'Додати скрін операцій OKX');
+  }
   function setOkxShotBusy(text){
     okxShotBusy = text;
-    Array.prototype.forEach.call(document.querySelectorAll('.okx-shot-btn'), function(b){
-      b.textContent = text || '+ скрін';
-      b.disabled = !!text;
-    });
+    Array.prototype.forEach.call(document.querySelectorAll('.okx-shot-btn'), paintOkxShotBtn);
   }
   // День, біля поля якого тапнули «+ скрін»: зі скріна беремо лише його операції.
   var okxShotTarget = null;
   function okxShotButton(key, d){
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'part-link okx-shot-btn';
-    b.textContent = okxShotBusy || '+ скрін';
-    b.disabled = !!okxShotBusy;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pill-icon-btn okx-shot-btn';
+    paintOkxShotBtn(b);
+    // Без цього тап по іконці, коли в полі курсор, спершу знімав би фокус →
+    // render() → кнопка зникала б до того, як спрацює клік.
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });
     b.onclick = function(){ okxShotTarget = { key: key, d: d }; var inp = $('okx-shot-input'); inp.value = ''; inp.click(); };
     return b;
   }
@@ -1872,6 +1861,25 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (raw === null) return;
     var next = r.removed ? raw.replace(/^x:/, '') : 'x:' + raw;
     await storage.set(r.k, next);
+    await applyOkx();
+    render();
+  }
+  // Сума операції в її валюті (як записано), щоб правити саме її.
+  function okxTxOriginal(r){
+    var raw = String(localGet(r.k) || '').replace(/^x:/, '');
+    var nl = raw.indexOf('\n');
+    var pm = parseMoneyText(nl === -1 ? raw : raw.slice(0, nl));
+    return pm || { value: Math.abs(r.amt), cur: 'UAH' };
+  }
+  async function editOkxTx(r, v){
+    var raw = localGet(r.k);
+    if (raw === null) return;
+    var removed = /^x:/.test(raw); raw = raw.replace(/^x:/, '');
+    var nl = raw.indexOf('\n');
+    var orig = okxTxOriginal(r);
+    var sym = orig.cur === 'UAH' ? 'UAH' : (orig.cur === 'EUR' ? '€' : '$');
+    var text = (orig.value < 0 ? '-' : '') + sym + v.toFixed(2);
+    await storage.set(r.k, (removed ? 'x:' : '') + text + (nl === -1 ? '' : raw.slice(nl)));
     await applyOkx();
     render();
   }
@@ -1891,7 +1899,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     entries.forEach(function(e){
       var row = document.createElement('div'); row.className = 'okx-rev-row';
       var name = document.createElement('span'); name.className = 'okx-rev-name';
-      name.textContent = (e.it.value < 0 ? '↩ ' : '') + e.it.merchant + (e.it.pending ? ' · pending' : '');
+      name.textContent = (e.it.value < 0 ? '↩ ' : '') + e.it.merchant;
       var cur = document.createElement('span'); cur.className = 'okx-rev-cur';
       cur.textContent = e.it.cur === 'UAH' ? '₴' : (e.it.cur === 'EUR' ? '€' : '$');
       var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
@@ -1900,12 +1908,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         var v = evalExpr(normalizeExpr(inp.value.replace(/-/g, '')));
         e.edited = v;
       };
-      var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-x'; x.textContent = '✕';
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-btn'; x.innerHTML = ICON_X;
       x.setAttribute('aria-label', 'Прибрати операцію');
       x.onclick = function(){
         e.off = !e.off;
         row.classList.toggle('is-off', e.off);
-        x.textContent = e.off ? '↺' : '✕';
+        x.innerHTML = e.off ? ICON_UNDO : ICON_X;
         x.setAttribute('aria-label', e.off ? 'Повернути операцію' : 'Прибрати операцію');
         refresh();
       };
@@ -1963,12 +1971,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         alertModal('Усі операції за ' + dayLabel + ' з цього скріна (' + dayItems.length + ') вже додано раніше.');
         return;
       }
-      var notes = [];
-      if (dup) notes.push('Вже додано раніше: ' + dup + '.');
-      if (skipped) notes.push('Перекази й поповнення пропущено.');
-      if (otherDays) notes.push('Операції інших днів (' + otherDays + ') не беру — для них «+ скрін» біля потрібного дня.');
-      notes.push('Перевірте суми: розпізнавання могло помилитись. ✕ — прибрати операцію (напр. оплатили за когось і гроші повернули).');
-      okxReviewModal('OKX за ' + dayLabel + ' — нових операцій: ' + fresh.length, fresh, notes.join(' '), async function(entries){
+      okxReviewModal('OKX · ' + dayLabel, fresh, '', async function(entries){
         setOkxShotBusy('зберігаю…');
         try {
           for (var i = 0; i < entries.length; i++){
@@ -2001,6 +2004,59 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // редагується вручну; під ним — звідки число й розгортний список операцій.
   // cfg: { key, d, parts, field: 'mono'|'okx', label, connected, connectHint,
   //        legacyHint, onChange(v) }
+  var ICON_PHOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
+  var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var ICON_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
+  var ICON_CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  // Які списки операцій розгорнуті ('ключ:день:поле'): render() перебудовує
+  // все з нуля, без цього список згортався б після кожної правки суми.
+  var openTxLists = {};
+  // Рядок операції під полем Mono/OKX. Для OKX (cfg.onEditTx) сума — поле,
+  // яке можна виправити, і є кнопка прибрати/повернути.
+  function buildTxRow(cfg, r){
+    var it = document.createElement('div'); it.className = 'tx-row' + (r.counted ? '' : ' is-skip');
+    var dt = new Date(r.t * 1000);
+    var main = document.createElement('div'); main.className = 'tx-main';
+    var name = document.createElement('div'); name.className = 'tx-name'; name.textContent = r.desc;
+    var sub = document.createElement('div'); sub.className = 'tx-sub';
+    var subParts = r.shot ? [] : [pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())];
+    if (r.amt > 0 && !r.removed) subParts.push('повернення');
+    if (r.reason) subParts.push(r.reason + (r.counted || r.removed || /не врахован/.test(r.reason) ? '' : ', не враховано'));
+    sub.textContent = subParts.join(' · ');
+    main.appendChild(name); if (subParts.length) main.appendChild(sub);
+    it.appendChild(main);
+    var amt = document.createElement('div'); amt.className = 'tx-amt';
+    var orig = cfg.onEditTx && r.k ? cfg.txOriginal(r) : null;
+    if (orig && !r.removed){
+      var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.enterKeyHint = 'done';
+      inp.value = Math.abs(orig.value).toFixed(2).replace('.', ',');
+      inp.setAttribute('aria-label', 'Сума операції ' + r.desc);
+      var start = inp.value;
+      inp.onfocus = function(){ inp.select(); };
+      inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') inp.blur(); });
+      inp.onblur = function(){
+        if (inp.value === start) return;
+        var v = evalExpr(normalizeExpr(inp.value.replace(/-/g, '')));
+        if (v == null || !(v > 0)){ inp.value = start; return; }
+        cfg.onEditTx(r, v);
+      };
+      var cur = document.createElement('span'); cur.className = 'cur';
+      cur.textContent = orig.cur === 'UAH' ? '₴' : (orig.cur === 'EUR' ? '€' : '$');
+      amt.appendChild(inp); amt.appendChild(cur);
+    } else {
+      // Витрата — без знака (це й так список витрат), повернення — з «+».
+      amt.textContent = (r.amt > 0 ? '+' : '') + fmtMoneyExact(Math.abs(r.amt));
+    }
+    it.appendChild(amt);
+    if (cfg.onRemoveTx && r.k){
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-btn';
+      x.innerHTML = r.removed ? ICON_UNDO : ICON_X;
+      x.setAttribute('aria-label', r.removed ? 'Повернути операцію' : 'Прибрати операцію');
+      x.onclick = function(){ cfg.onRemoveTx(r); };
+      it.appendChild(x);
+    }
+    return it;
+  }
   function buildAutoPart(cfg){
     var p = cfg.parts, f = cfg.field;
     var val = p[f], manual = p[f + 'Manual'], autoV = p[f + 'Auto'], tx = p[f + 'Tx'];
@@ -2015,10 +2071,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     input.value = val === null ? '' : (val % 1 ? val.toFixed(2) : String(val)).replace('.', ',');
     var unit = document.createElement('span'); unit.className = 'stepper-unit'; unit.textContent = '₴';
     box.appendChild(input); box.appendChild(unit);
+    if (cfg.pillAction){ box.classList.add('has-action'); box.appendChild(cfg.pillAction(cfg.key, cfg.d)); }
     row.appendChild(lbl); row.appendChild(box);
     wrap.appendChild(row);
     input.oninput = function(){
-      var norm = normalizeExpr(input.value);
+      var norm = normalizeExpr(input.value).replace(/\+/g, '');
       if (norm !== input.value) input.value = norm;
       var v = evalExpr(input.value);
       // Ручна правка "закріплює" значення: наступне автооновлення його не
@@ -2037,45 +2094,26 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (p.legacy && cfg.legacyHint) meta.textContent = cfg.legacyHint;
     else if (p.legacy) meta.textContent = '';
     else if (changed) meta.textContent = 'змінено вручну';
-    else if (tx.length) meta.textContent = 'автоматично';
-    else if (!cfg.connected) meta.textContent = cfg.connectHint;
-    else meta.textContent = 'операцій немає';
+    else if (!tx.length && !cfg.connected) meta.textContent = cfg.connectHint;
+    else if (!tx.length && !cfg.pillAction) meta.textContent = 'операцій немає';
+    if (meta.textContent) wrap.appendChild(meta);
     if (tx.length && !p.legacy){
-      var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'part-link';
-      var skipped = tx.length - counted;
-      var label = counted + ' ' + pluralizeOps(counted) + (skipped ? ' (+' + skipped + ' не враховано)' : '');
-      toggle.textContent = label + ' ▾';
-      var list = document.createElement('div'); list.className = 'mono-tx'; list.style.display = 'none';
-      tx.forEach(function(r){
-        var it = document.createElement('div'); it.className = 'mono-tx-row' + (r.counted ? '' : ' is-skip');
-        var dt = new Date(r.t * 1000);
-        it.innerHTML = '<span class="mono-tx-time">' + (r.shot ? 'скрін' : pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())) + '</span>' +
-          '<span class="mono-tx-desc"></span><span class="mono-tx-amt">' + (r.amt > 0 ? '+' : '−') + fmtMoneyExact(Math.abs(r.amt)) + '</span>';
-        it.querySelector('.mono-tx-desc').textContent = r.desc + (r.reason ? ' · ' + r.reason + (r.counted || r.removed || /не врахован/.test(r.reason) ? '' : ', не враховано') : '');
-        if (cfg.onRemoveTx && r.k){
-          var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-x';
-          x.textContent = r.removed ? '↺' : '✕';
-          x.setAttribute('aria-label', r.removed ? 'Повернути операцію' : 'Прибрати операцію');
-          x.onclick = function(){ cfg.onRemoveTx(r); };
-          it.appendChild(x);
-        }
-        list.appendChild(it);
-      });
-      toggle.onclick = function(){
-        var open = list.style.display !== 'none';
-        list.style.display = open ? 'none' : 'block';
-        toggle.textContent = label + (open ? ' ▾' : ' ▴');
+      var listId = cfg.key + ':' + cfg.d + ':' + f;
+      var skippedN = tx.length - counted;
+      var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tx-toggle';
+      toggle.innerHTML = '<span></span>' + ICON_CHEV;
+      toggle.firstChild.textContent = counted + ' ' + pluralizeOps(counted) + (skippedN ? ' · ще ' + skippedN + ' не враховано' : '');
+      var list = document.createElement('div'); list.className = 'mono-tx';
+      var setOpen = function(open){
+        list.style.display = open ? 'block' : 'none';
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) openTxLists[listId] = true; else delete openTxLists[listId];
       };
-      meta.appendChild(document.createTextNode(meta.textContent ? ' · ' : ''));
-      meta.appendChild(toggle);
-      wrap.appendChild(meta);
+      setOpen(!!openTxLists[listId]);
+      toggle.onclick = function(){ setOpen(list.style.display === 'none'); };
+      tx.forEach(function(r){ list.appendChild(buildTxRow(cfg, r)); });
+      wrap.appendChild(toggle);
       wrap.appendChild(list);
-    } else if (meta.textContent || cfg.extra){
-      wrap.appendChild(meta);
-    }
-    if (cfg.extra){
-      meta.appendChild(document.createTextNode(meta.childNodes.length ? ' · ' : ''));
-      meta.appendChild(cfg.extra(cfg.key, cfg.d));
     }
     if (!p.legacy && changed){
       var back = document.createElement('button'); back.type = 'button'; back.className = 'part-link';
@@ -2125,7 +2163,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       onChange: function(v){ mono = v; updateDelta(); } }));
     block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'okx', label: 'OKX',
       connected: true, connectHint: '',
-      extra: okxShotButton, onRemoveTx: toggleOkxTx,
+      pillAction: okxShotButton, onRemoveTx: toggleOkxTx, onEditTx: editOkxTx, txOriginal: okxTxOriginal,
       onChange: function(v){ okx = v; updateDelta(); } }));
 
     // ---- Інші: усе решта, вручну (з калькулятором).
