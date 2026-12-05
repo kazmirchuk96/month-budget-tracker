@@ -380,7 +380,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v32 · прибрано кнопку "+ нотатка"</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v33 · новий платіж зберігається без тапу "+"</div>
 </div>
 
 <div id="app-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="app-modal-message" style="display:none; position:fixed; inset:0; background:rgba(10,9,6,0.62); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:210; align-items:center; justify-content:center; padding:var(--sp-4);">
@@ -1108,6 +1108,19 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   $('settings-cancel').onclick = function(){ closeModal($('settings-overlay')); MONTHS[settingsTargetKey] = loadMonth(settingsTargetKey) || MONTHS[settingsTargetKey]; render(); };
   $('settings-save').onclick = function(){
     var m = ensureMonth(settingsTargetKey);
+    // Заповнений, але не доданий кнопкою "+" рядок нового платежу раніше
+    // мовчки відкидався: людина вводила назву й суму, тиснула "Зберегти" — і
+    // платіж зникав. Тепер "Зберегти" додає його сам. Сума без назви — не
+    // вгадуємо назву, а зупиняємось і просимо її ввести.
+    var pendLabel = $('new-mandatory-label').value.trim();
+    var pendAmount = $('new-mandatory-amount').value.trim();
+    if (pendLabel){
+      $('add-mandatory').click();
+    } else if (pendAmount && parseFloat(pendAmount)){
+      $('settings-warn').innerHTML = '<div class="warn-text">' + icon('warn', 13) + '<span>Введіть назву нового платежу або очистіть суму.</span></div>';
+      $('new-mandatory-label').focus();
+      return;
+    }
     var budgetVal = parseFloat($('set-budget').value);
     var rateVal = parseFloat($('set-rate').value);
     var budgetInvalid = !isFinite(budgetVal) || budgetVal <= 0;
