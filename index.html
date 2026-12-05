@@ -365,7 +365,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .menu-btn { width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; border: var(--bw) solid var(--border); background: var(--surface-2); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .menu-btn:hover { background: var(--surface-3); }
 .menu-panel { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--surface-1); border: var(--bw) solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; padding: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); z-index: 196; display: none; }
-.menu-panel.open { display: block; animation: sheet-up 0.22s ease-out; }
+.menu-panel.open { display: block; animation: sheet-up 0.22s ease-out; overscroll-behavior: contain; }
 .menu-backdrop { display: none; position: fixed; inset: 0; background: rgba(10,9,6,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 195; }
 .menu-panel.open + .menu-backdrop { display: block; }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -406,7 +406,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 #mandatory-list .mandatory-row + .mandatory-row { border-top: var(--bw) solid var(--border); }
 .sheet-btn { min-height: var(--tap); padding: 0 var(--sp-2); border: none; background: none; font-family: inherit; font-size: var(--fs-md); color: var(--text-secondary); cursor: pointer; justify-self: start; }
 .sheet-btn.is-primary { justify-self: end; color: var(--accent-text); font-weight: 600; }
-.sheet-body { overflow-y: auto; padding: var(--sp-3) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.sheet-body { overscroll-behavior: contain; overflow-y: auto; padding: var(--sp-3) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
 .grp-title { font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: var(--sp-3) var(--sp-1) var(--sp-2); }
 .grp { background: var(--surface-2); border: var(--bw) solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
 .grp-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 52px; padding: 0 var(--sp-2) 0 var(--sp-4); }
@@ -599,7 +599,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45 · нові шапка, меню й налаштування</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.1 · панелі: свайп униз закриває, сторінка під ними не гортається</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1041,8 +1041,54 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // ---------- Модальні вікна ----------
   var modalStack = [];
   var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+  // Поки відкрита панель/модалка, сторінка під нею не повинна прокручуватись
+  // (на записі Іллі свайп по меню гортав сторінку, а свайп униз запускав
+  // pull-to-refresh у Chrome). position:fixed на body — єдиний надійний
+  // спосіб на iOS; позицію прокрутки відновлюємо при розблокуванні.
+  var scrollLocks = 0, scrollLockY = 0;
+  function lockScroll(){
+    if (scrollLocks++ > 0) return;
+    scrollLockY = window.scrollY || 0;
+    var b = document.body.style;
+    b.position = 'fixed'; b.top = (-scrollLockY) + 'px'; b.left = '0'; b.right = '0'; b.width = '100%';
+  }
+  function unlockScroll(){
+    if (scrollLocks === 0 || --scrollLocks > 0) return;
+    var b = document.body.style;
+    b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = '';
+    window.scrollTo(0, scrollLockY);
+  }
+  // Змах униз закриває нижню панель (як в iOS). Починається лише коли вміст
+  // панелі прокручено до верху; preventDefault заодно не дає Chrome
+  // запустити pull-to-refresh.
+  function attachSheetDrag(sheet, scroller, onClose){
+    var y0 = null, dy = 0, dragging = false;
+    sheet.addEventListener('touchstart', function(e){
+      if (e.touches.length !== 1 || (scroller && scroller.scrollTop > 0)){ y0 = null; return; }
+      y0 = e.touches[0].clientY; dy = 0; dragging = false;
+    }, { passive: true });
+    sheet.addEventListener('touchmove', function(e){
+      if (y0 === null) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy > 0){
+        dragging = true;
+        sheet.style.transition = 'none';
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+        if (e.cancelable) e.preventDefault();
+      } else if (!dragging){ y0 = null; }
+    }, { passive: false });
+    sheet.addEventListener('touchend', function(){
+      if (y0 === null) return;
+      y0 = null;
+      sheet.style.transition = 'transform 0.2s ease-out';
+      sheet.style.transform = '';
+      if (dragging && dy > 80) onClose();
+      dragging = false;
+    });
+  }
   function openModal(overlay, opts){
     opts = opts || {};
+    lockScroll();
     var restoreTo = document.activeElement;
     overlay.style.display = 'flex';
     function focusables(){
@@ -1072,6 +1118,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var idx = -1;
     for (var i = modalStack.length - 1; i >= 0; i--){ if (modalStack[i].overlay === overlay){ idx = i; break; } }
     if (idx === -1) return;
+    unlockScroll();
     var entry = modalStack.splice(idx, 1)[0];
     document.removeEventListener('keydown', entry.onKeydown, true);
     var parent = modalStack[modalStack.length - 1];
@@ -1111,6 +1158,17 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     $('menu-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
   };
   document.addEventListener('click', function(){ $('menu-panel').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false'); });
+  (function(){
+    var panel = $('menu-panel'), wasOpen = false;
+    new MutationObserver(function(){
+      var open = panel.classList.contains('open');
+      if (open && !wasOpen){ lockScroll(); panel.scrollTop = 0; }
+      if (!open && wasOpen) unlockScroll();
+      wasOpen = open;
+    }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    attachSheetDrag(panel, panel, function(){ panel.classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false'); });
+    document.querySelector('.menu-backdrop').addEventListener('touchmove', function(e){ if (e.cancelable) e.preventDefault(); }, { passive: false });
+  })();
   // Тап усередині панелі (по статусу, фону, перемикачу снігу) не закриває її;
   // пункти, що ведуть деінде, закривають меню самі.
   $('menu-panel').addEventListener('click', function(e){ e.stopPropagation(); });
@@ -1437,6 +1495,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       if (newMono) monoSync(true);
     }
   };
+  attachSheetDrag(document.querySelector('#settings-overlay .sheet'), document.querySelector('#settings-overlay .sheet-body'), function(){ $('settings-cancel').click(); });
   $('settings-overlay').addEventListener('click', function(e){ if (e.target === this){ $('settings-cancel').click(); } });
   $('okx-copy').onclick = function(){
     var url = getWebAppUrl();
@@ -3916,7 +3975,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       }
       canvas.style.display = '';
       resize();
-      var n = Math.round(Math.min(50, W * H / 12200)); // −10% на прохання Іллі
+      var n = Math.round(Math.min(45, W * H / 13600)); // двічі по −10% на прохання Іллі
       if (flakes.length !== n){ flakes = []; for (var i = 0; i < n; i++) flakes.push(flake()); }
       last = 0; raf = requestAnimationFrame(frame);
     }
