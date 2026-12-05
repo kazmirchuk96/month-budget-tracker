@@ -364,7 +364,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .month-nav .mn-label:empty { display: none; }
 .menu-btn { width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; border: var(--bw) solid var(--border); background: var(--surface-2); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .menu-btn:hover { background: var(--surface-3); }
-.menu-panel { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--surface-1); border: var(--bw) solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; padding: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); z-index: 196; display: none; }
+.menu-panel { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; max-height: 85vh; max-height: 85dvh; overflow-y: auto; background: var(--surface-1); border: var(--bw) solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; padding: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); z-index: 196; display: none; }
 .menu-panel.open { display: block; animation: sheet-up 0.22s ease-out; overscroll-behavior: contain; }
 .menu-backdrop { display: none; position: fixed; inset: 0; background: rgba(10,9,6,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 195; }
 .menu-panel.open + .menu-backdrop { display: block; }
@@ -398,8 +398,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
    мобільному екрані назва в 96px-полі поруч із сумою обрізалась до
    "Оренда к…" без жодного способу звірити повний текст без тапу в поле. */
 /* ---- Налаштування як нижня панель (v45) */
-.sheet-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(10,9,6,0.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 520px; max-height: 94vh; display: flex; flex-direction: column; background: var(--surface-1); border: var(--bw) solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; box-shadow: var(--shadow-lg); color: var(--text-primary); font-family: var(--font); animation: sheet-up 0.22s ease-out; }
+.sheet-overlay { position: fixed; left: 0; right: 0; bottom: 0; top: 0; height: 100dvh; z-index: 200; background: rgba(10,9,6,0.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; background: var(--surface-1); border: var(--bw) solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; box-shadow: var(--shadow-lg); color: var(--text-primary); font-family: var(--font); animation: sheet-up 0.22s ease-out; }
 .sheet-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: var(--bw) solid var(--border); flex-shrink: 0; }
 .sheet-head h2 { margin: 0; font-size: var(--fs-md); font-weight: 600; text-align: center; white-space: nowrap; display: flex; flex-direction: column; line-height: 1.25; }
 .sheet-head h2 span { color: var(--text-muted); font-weight: 400; font-size: var(--fs-xs); }
@@ -433,7 +433,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .mandatory-row input[type=text]:not(.amount-input) { flex: 1; min-width: 0; text-overflow: ellipsis; }
 .mandatory-row input.amount-input { width: 96px; flex-shrink: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mandatory-row.is-new input[type=text]:not(.amount-input) { color: var(--text-secondary); }
-@media (min-width: 600px) { .sheet-overlay { align-items: center; } .sheet { border-radius: 22px; border-bottom: var(--bw) solid var(--border); max-height: 86vh; } }
+@media (min-width: 600px) { .sheet-overlay { align-items: center; } .sheet { border-radius: 22px; border-bottom: var(--bw) solid var(--border); max-height: 86vh; max-height: 86dvh; } }
 .settings-input { box-sizing: border-box; padding: var(--sp-3); border-radius: var(--r-md); border: var(--bw) solid var(--border-strong); background: var(--surface-3); color: var(--text-primary); font-size: var(--fs-lg); font-family: inherit; height: var(--tap); }
 .settings-input:focus { outline: none; border-color: var(--focus); }
 .settings-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: var(--sp-2); }
@@ -599,7 +599,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.1 · панелі: свайп униз закриває, сторінка під ними не гортається</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.2 · зміни більше не відкочуються старою вкладкою</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -841,7 +841,21 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     try { var raw = localGet('month:' + key); if (raw) return JSON.parse(raw); } catch(e) {}
     return null;
   }
-  async function saveMonthRaw(key, obj){
+  async function saveMonthRaw(key, obj, opts){
+    // Захист від застарілої копії в пам'яті (v45.2). Якщо в localStorage уже
+    // лежить НОВІША версія місяця (її записала інша вкладка трекера або
+    // синхронізація), то наш обʼєкт застарів — зберегти його означало б тихо
+    // відкотити чужі зміни (так зникав обовʼязковий платіж «Борги»: стара
+    // вкладка Chrome прокидалась і перезаписувала грудень своєю давньою
+    // копією зі свіжою датою). Замість цього беремо свіжу версію.
+    if (!(opts && opts.force)){
+      var stored = loadMonth(key);
+      if (stored && stored.updatedAt && obj.updatedAt && stored.updatedAt > obj.updatedAt){
+        MONTHS[key] = stored;
+        scheduleRender();
+        return;
+      }
+    }
     if (syncInFlight) editedDuringSync['month:' + key] = true;
     obj.updatedAt = new Date().toISOString();
     showSaveStatus('Збереження…');
@@ -852,6 +866,26 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
 
   var MONTHS = {};
+  var renderQueued = false;
+  function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTimeout(function(){ renderQueued = false; render(); }, 0); }
+  // Перечитати з localStorage місяці, які там новіші за копію в пам'яті:
+  // localStorage спільний для всіх вкладок, а MONTHS — у кожної своя.
+  function refreshMonthsFromLocal(){
+    var changed = false;
+    Object.keys(MONTHS).forEach(function(k){
+      var stored = loadMonth(k);
+      if (stored && stored.updatedAt && (!MONTHS[k].updatedAt || stored.updatedAt > MONTHS[k].updatedAt)){
+        if (!stored.mandatory) stored.mandatory = [];
+        if (!stored.days) stored.days = {};
+        MONTHS[k] = stored; changed = true;
+      }
+    });
+    return changed;
+  }
+  window.addEventListener('storage', function(e){
+    if (e.key && e.key.indexOf(STORAGE_PREFIX + 'month:') === 0 && refreshMonthsFromLocal()) scheduleRender();
+  });
+  window.addEventListener('pageshow', function(){ if (refreshMonthsFromLocal()) scheduleRender(); });
   function ensureMonth(key){
     if (MONTHS[key]) return MONTHS[key];
     var m = loadMonth(key);
@@ -955,11 +989,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // спершу підтягуємо все, що вже є у Таблиці (на випадок під'єднання до вже
   // заповненої іншим пристроєм таблиці), а тоді довантажуємо в хмару все, що
   // є лише локально на цьому пристрої — щоб історія не губилась в жодний бік.
+  // Відправляє локальні записи в хмару ЯК Є — з їхнім справжнім updatedAt.
+  // Раніше тут кожному місяцю ставилась свіжа дата, і застаріла копія ставала
+  // «найновішою» та перемагала справді новіші дані на інших пристроях.
   async function pushAllLocalToRemote(){
     var keys = listAllMonthKeys();
-    var tasks = keys.map(function(k){ return saveMonthRaw(k, ensureMonth(k)); });
-    var ls = loadLastSettings();
-    if (ls) tasks.push(saveLastSettings(ls));
+    var tasks = [];
+    keys.forEach(function(k){ var raw = localGet('month:' + k); if (raw) tasks.push(storage.set('month:' + k, raw)); });
+    var lsRaw = localGet('last-settings');
+    if (lsRaw) tasks.push(storage.set('last-settings', lsRaw));
     try { await Promise.all(tasks); } catch(e) {}
     updateSyncStatusUI();
   }
@@ -1061,13 +1099,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // Змах униз закриває нижню панель (як в iOS). Починається лише коли вміст
   // панелі прокручено до верху; preventDefault заодно не дає Chrome
   // запустити pull-to-refresh.
-  function attachSheetDrag(sheet, scroller, onClose){
+  function attachSheetDrag(handle, scroller, onClose, moveEl){
+    var sheet = moveEl || handle;
     var y0 = null, dy = 0, dragging = false;
-    sheet.addEventListener('touchstart', function(e){
+    handle.addEventListener('touchstart', function(e){
       if (e.touches.length !== 1 || (scroller && scroller.scrollTop > 0)){ y0 = null; return; }
       y0 = e.touches[0].clientY; dy = 0; dragging = false;
     }, { passive: true });
-    sheet.addEventListener('touchmove', function(e){
+    handle.addEventListener('touchmove', function(e){
       if (y0 === null) return;
       dy = e.touches[0].clientY - y0;
       if (dy > 0){
@@ -1077,7 +1116,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         if (e.cancelable) e.preventDefault();
       } else if (!dragging){ y0 = null; }
     }, { passive: false });
-    sheet.addEventListener('touchend', function(){
+    handle.addEventListener('touchend', function(){
       if (y0 === null) return;
       y0 = null;
       sheet.style.transition = 'transform 0.2s ease-out';
@@ -1256,7 +1295,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         if (data.lastSettings) saveLastSettings(data.lastSettings);
         monthKeys.forEach(function(k){
           MONTHS[k] = data.months[k];
-          saveMonthRaw(k, MONTHS[k]);
+          saveMonthRaw(k, MONTHS[k], { force: true });
         });
         render();
       }
@@ -1323,6 +1362,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   };
 
   function openSettings(key){
+    // Свіжа копія перед редагуванням: інша вкладка могла щось змінити.
+    refreshMonthsFromLocal();
+    settingsDirty = false;
     settingsTargetKey = key;
     var m = ensureMonth(key);
     // Кожен блок заповнюється окремо: якщо один упаде на чиїхось даних,
@@ -1475,7 +1517,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     m.budgetUSD = budgetVal;
     m.rateUAH = rateVal;
-    saveMonth(settingsTargetKey);
+    // Явне збереження людиною — записуємо саме те, що в формі.
+    saveMonthRaw(settingsTargetKey, m, { force: true });
     if (settingsTargetKey === TODAY_KEY){
       saveLastSettings({ budgetUSD: m.budgetUSD, rateUAH: m.rateUAH, mandatory: m.mandatory });
     }
@@ -1495,8 +1538,19 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       if (newMono) monoSync(true);
     }
   };
-  attachSheetDrag(document.querySelector('#settings-overlay .sheet'), document.querySelector('#settings-overlay .sheet-body'), function(){ $('settings-cancel').click(); });
-  $('settings-overlay').addEventListener('click', function(e){ if (e.target === this){ $('settings-cancel').click(); } });
+  // Закрити змахом налаштування можна лише за шапку: свайпи по вмісту — це
+  // прокрутка форми, і випадково втратити незбережені зміни не можна.
+  // Незбережені зміни не губимо мовчки: свайп униз за шапку чи тап поза
+  // панеллю спершу питають (Ілля випадково закрив свайпом форму з даними).
+  var settingsDirty = false;
+  $('settings-overlay').addEventListener('input', function(){ settingsDirty = true; });
+  $('settings-overlay').addEventListener('click', function(e){ if (e.target.closest && e.target.closest('#add-mandatory, #mandatory-list .icon-btn, #fetch-nbu-rate')) settingsDirty = true; }, true);
+  function settingsDismiss(){
+    if (!settingsDirty){ $('settings-cancel').click(); return; }
+    confirmModal('Зміни в налаштуваннях не збережено. Закрити без збереження?', function(){ $('settings-cancel').click(); }, { okText: 'Закрити', danger: true });
+  }
+  attachSheetDrag(document.querySelector('#settings-overlay .sheet-head'), null, settingsDismiss, document.querySelector('#settings-overlay .sheet'));
+  $('settings-overlay').addEventListener('click', function(e){ if (e.target === this) settingsDismiss(); });
   $('okx-copy').onclick = function(){
     var url = getWebAppUrl();
     if (!url){ updateOkxStatusUI(); return; }
@@ -1976,6 +2030,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   var lastVisibleSync = 0;
   document.addEventListener('visibilitychange', function(){
     if (document.hidden) return;
+    // Вкладка могла довго спати — спершу підхоплюємо свіжі дані інших вкладок.
+    if (refreshMonthsFromLocal()) render();
     var p = Promise.resolve();
     if (getWebAppUrl() && Date.now() - lastVisibleSync > 30000){ lastVisibleSync = Date.now(); p = loadAndSync().then(applyOkx); }
     p.then(function(){ monoSync(false); });
