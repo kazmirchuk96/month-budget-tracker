@@ -612,7 +612,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.9 · без найдрібніших сніжинок</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v46 · порожній минулий день не забирає бюджет</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1049,11 +1049,20 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var baseline = new Array(N + 1).fill(base);
     var plans = new Array(N + 1).fill(0);
     var carry = 0;
+    // Минулий день без даних рахується як «нічого не витратив» (0): його план
+    // переходить на наступний день, як і при введеному нулі. Раніше порожній
+    // день мовчки «з'їдав» свій план — гроші зникали з денних лімітів, а в
+    // «Залишилось» лишались (рішення Іллі, грудень 2026). Сьогодні й майбутнє
+    // порожніми бути мають право — їх не чіпаємо.
+    var lastPastDay = key < TODAY_KEY ? N : (key === TODAY_KEY ? TODAY_DAY - 1 : 0);
     for (var d = 1; d <= N; d++){
       plans[d] = baseline[d] + carry;
       carry = 0;
       var entry = m.days[d];
-      if (entry && entry.actual !== undefined && entry.actual !== null && entry.actual !== ''){
+      var hasActual = entry && entry.actual !== undefined && entry.actual !== null && entry.actual !== '';
+      if (!hasActual && d <= lastPastDay){
+        carry = plans[d];
+      } else if (hasActual){
         var actual = Number(entry.actual);
         var diff = plans[d] - actual;
         if (diff >= 0){
