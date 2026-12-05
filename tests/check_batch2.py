@@ -62,7 +62,7 @@ with sync_playwright() as p:
     page.click('#open-settings'); page.wait_for_timeout(200)
     # bump a mandatory item amount
     first_amount_input = page.query_selector('.mandatory-row input.amount-input')
-    first_amount_input.fill('99999')
+    first_amount_input.fill('20000')  # має лишатись меншим за бюджет, інакше збереження блокується (v48)
     page.click('#settings-save')
     page.wait_for_timeout(300)
     page.click('#menu-btn'); page.wait_for_timeout(150)

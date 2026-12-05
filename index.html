@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v47 · виправлення після тестування (прогноз, суми, імпорт, налаштування)</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v48 · бюджет, менший за обов'язкові, не зберігається</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1544,7 +1544,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var discretionary = budget * rate - mand;
     var html = '';
     if (discretionary < 0){
-      html += '<div class="warn-text">' + icon('warn', 13) + '<span>Обов\'язкові платежі (' + fmtUAH(mand) + ') перевищують бюджет місяця. На день вийде відʼємна сума.</span></div>';
+      html += '<div class="warn-text">' + icon('warn', 13) + '<span>Обов\'язкові платежі (' + fmtUAH(mand) + ') перевищують бюджет місяця — так зберегти не вийде. Перевірте бюджет, курс або суми платежів.</span></div>';
     } else {
       html += '<div style="font-size:var(--fs-xs); color:var(--text-muted); margin-top:var(--sp-2);">Вільно для щоденних витрат: ' + fmtUAH(discretionary) + ' (' + fmtUSD(discretionary / (rate || 1)) + ')</div>';
     }
@@ -1647,6 +1647,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (budgetInvalid || rateInvalid){
       $('settings-warn').innerHTML = '<div class="warn-text">' + icon('warn', 13) + '<span>Бюджет і курс мають бути додатними числами, більшими за нуль. Перевірте поля вище.</span></div>';
       (budgetInvalid ? $('set-budget') : $('set-rate')).focus();
+      return;
+    }
+    // Бюджет, менший за обов'язкові, — майже завжди помилка вводу (220 замість
+    // 2200, зайвий нуль у платежі). Раніше зберігався лише з попередженням, і
+    // весь екран показував від'ємні ліміти. Тепер не зберігаємо (рішення Іллі).
+    var mandNow = mandatorySum(m);
+    if (budgetVal * rateVal < mandNow){
+      $('settings-warn').innerHTML = '<div class="warn-text">' + icon('warn', 13) + '<span>Не збережено: бюджет ' + fmtUAH(budgetVal * rateVal) + ' (' + fmtUSD(budgetVal) + ') менший за обов\'язкові платежі ' + fmtUAH(mandNow) + '. Перевірте бюджет, курс або суми платежів.</span></div>';
+      $('set-budget').focus();
       return;
     }
     // Журнал змін обов'язкових платежів — фіксуємо факт і суми зміни, якщо
