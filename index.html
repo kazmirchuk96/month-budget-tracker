@@ -393,7 +393,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v34 · Mono + Інші, автозаповнення з Монобанку</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v35 · OKX Card з Apple Pay</div>
 </div>
 
 <div id="app-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="app-modal-message" style="display:none; position:fixed; inset:0; background:rgba(10,9,6,0.62); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:210; align-items:center; justify-content:center; padding:var(--sp-4);">
@@ -441,6 +441,13 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2);">
       <div id="mono-status" style="font-size:var(--fs-xs); color:var(--text-muted); line-height:var(--lh-caption);"></div>
       <button id="mono-refresh" type="button" class="fill-btn">Оновити зараз</button>
+    </div>
+
+    <div class="settings-label" style="margin-top:var(--sp-4); padding-top:var(--sp-3); border-top:var(--bw) solid var(--border);">OKX Card (Apple Pay)</div>
+    <div style="font-size:var(--fs-xs); color:var(--text-muted); line-height:var(--lh-caption); margin-bottom:var(--sp-2);">Оплати передає автоматизація «Команд» на iPhone через синхронізацію з таблицею. Адреса для неї — це адреса синхронізації вище.</div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2);">
+      <div id="okx-status" style="font-size:var(--fs-xs); color:var(--text-muted); line-height:var(--lh-caption);"></div>
+      <button id="okx-copy" type="button" class="fill-btn">Скопіювати адресу</button>
     </div>
 
     <div style="display:flex; justify-content:flex-end; gap:var(--sp-2); margin-top:var(--sp-4);">
@@ -696,6 +703,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         changed = true;
         return;
       }
+      // Оплати OKX, які iPhone записав у таблицю (див. applyOkx). Записи
+      // незмінні — просто копіюємо нові локально.
+      if (k.indexOf(OKX_PREFIX) === 0){
+        if (localGet(k) === null){ localSet(k, value); changed = true; }
+        return;
+      }
       if (k.indexOf('month:') === 0){
         try {
           var localRawM = localGet(k);
@@ -902,7 +915,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   $('export-csv').onclick = function(){
     $('menu-panel').classList.remove('open');
     var keys = listAllMonthKeys();
-    var rows = ['month,day,date,plan_uah,actual_uah,mono_uah,other_uah,diff_uah,note'];
+    var rows = ['month,day,date,plan_uah,actual_uah,mono_uah,okx_uah,other_uah,diff_uah,note'];
     keys.forEach(function(k){
       var p = parseMonthKey(k);
       var calc = computePlans(k);
@@ -913,7 +926,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         var plan = calc.plans[d];
         var note = (m.days[d] && m.days[d].note) ? String(m.days[d].note).replace(/"/g, '""') : '';
         var pp = dayParts(m, d);
-        rows.push([k, d, p.y + '-' + pad2(p.m) + '-' + pad2(d), Math.round(plan), actual === null ? '' : Math.round(actual), pp.mono === null ? '' : pp.mono, pp.other === null ? '' : pp.other, actual === null ? '' : Math.round(plan - actual), '"' + note + '"'].join(','));
+        rows.push([k, d, p.y + '-' + pad2(p.m) + '-' + pad2(d), Math.round(plan), actual === null ? '' : Math.round(actual), pp.mono === null ? '' : pp.mono, pp.okx === null ? '' : pp.okx, pp.other === null ? '' : pp.other, actual === null ? '' : Math.round(plan - actual), '"' + note + '"'].join(','));
       }
     });
     downloadBlob(rows.join('\n'), 'text/csv', 'budget-tracker-' + TODAY_KEY + '-' + pad2(TODAY_DAY) + '.csv');
@@ -1045,6 +1058,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     updateSyncStatusUI();
     $('set-mono-token').value = monoToken();
     updateMonoStatusUI();
+    updateOkxStatusUI();
     var overlay = $('settings-overlay');
     openModal(overlay, {});
   }
@@ -1189,6 +1203,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
   };
   $('settings-overlay').addEventListener('click', function(e){ if (e.target === this){ $('settings-cancel').click(); } });
+  $('okx-copy').onclick = function(){
+    var url = getWebAppUrl();
+    if (!url){ updateOkxStatusUI(); return; }
+    var done = function(ok){ $('okx-copy').textContent = ok ? 'Скопійовано' : 'Не вдалося'; setTimeout(function(){ $('okx-copy').textContent = 'Скопіювати адресу'; }, 1800); };
+    try { navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); } catch(e){ done(false); }
+  };
   $('mono-refresh').onclick = function(){
     var v = ($('set-mono-token').value || '').trim();
     if (v && v !== monoToken()){
@@ -1377,29 +1397,36 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   function dayParts(m, d){
     var e = m.days[d] || {};
     var has = function(v){ return v !== undefined && v !== null && v !== ''; };
-    var legacy = has(e.actual) && e.mono === undefined && e.other === undefined;
+    var legacy = has(e.actual) && e.mono === undefined && e.okx === undefined && e.other === undefined;
     return {
       mono: has(e.mono) ? Number(e.mono) : null,
+      okx: has(e.okx) ? Number(e.okx) : null,
       other: legacy ? Number(e.actual) : (has(e.other) ? Number(e.other) : null),
       monoManual: !!e.monoManual || legacy,
       monoAuto: has(e.monoAuto) ? Number(e.monoAuto) : null,
       monoTx: e.monoTx || [],
+      okxManual: !!e.okxManual || legacy,
+      okxAuto: has(e.okxAuto) ? Number(e.okxAuto) : null,
+      okxTx: e.okxTx || [],
       legacy: legacy
     };
   }
-  function partsTotal(mono, other){
-    if (mono === null && other === null) return null;
-    return Math.round(((mono || 0) + (other || 0)) * 100) / 100;
+  // Сума частин; null — коли не заповнено жодної (день лишається "порожнім").
+  function partsTotal(){
+    var any = false, sum = 0;
+    for (var i = 0; i < arguments.length; i++){
+      var v = arguments[i];
+      if (v !== null && v !== undefined && v !== ''){ sum += Number(v); any = true; }
+    }
+    return any ? Math.round(sum * 100) / 100 : null;
   }
   function setDayParts(key, d, patch, opts){
     var m = ensureMonth(key);
     var e = m.days[d] || (m.days[d] = {});
     var cur = dayParts(m, d);
-    if (cur.legacy){ e.other = cur.other; e.mono = null; e.monoManual = true; }
+    if (cur.legacy){ e.other = cur.other; e.mono = null; e.monoManual = true; e.okx = null; e.okxManual = true; }
     Object.keys(patch).forEach(function(k){ e[k] = patch[k]; });
-    var mono = (e.mono === undefined || e.mono === null || e.mono === '') ? null : Number(e.mono);
-    var other = (e.other === undefined || e.other === null || e.other === '') ? null : Number(e.other);
-    e.actual = partsTotal(mono, other);
+    e.actual = partsTotal(e.mono, e.okx, e.other);
     if (!(opts && opts.noSave)) saveMonth(key);
   }
 
@@ -1538,7 +1565,147 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
   // Повернення до застосунку (розблокував телефон, перемкнувся з банку) —
   // саме той момент, коли нові операції вже є.
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden) monoSync(false); });
+  // Повернення у вкладку — підтягнути свіжі оплати OKX з таблиці (не частіше
+  // разу на 30 с) і виписку Mono.
+  var lastVisibleSync = 0;
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) return;
+    var p = Promise.resolve();
+    if (getWebAppUrl() && Date.now() - lastVisibleSync > 30000){ lastVisibleSync = Date.now(); p = loadAndSync().then(applyOkx); }
+    p.then(function(){ monoSync(false); });
+  });
+
+  // ---------- OKX Card через Apple Pay ----------
+  // У OKX немає API для операцій картки (довідка OKX: виписка лише в PDF,
+  // "CSV і API не підтримуються"), а європейський eea.okx.com ще й блокує
+  // запити з браузера. Тому джерело — автоматизація iPhone "Команди" →
+  // "Транзакція" (спрацьовує на кожну оплату карткою в Apple Pay): вона у фоні
+  // шле суму й магазин у ту саму Google Таблицю, що й синхронізація, як окремий
+  // запис з ключем "okx-tx:<ISO-час>" і значенням "<сума>\n<магазин>". Трекер
+  // підтягує ці записи разом з рештою (loadAndSync) і розкладає по днях.
+  // Apps Script не змінювали: він і так зберігає будь-які пари ключ/значення.
+  var OKX_PREFIX = 'okx-tx:';
+  // Сума з Apple Pay приходить текстом у форматі локалі iPhone: "₴450,00",
+  // "450,00 грн", "UAH 1 234,56", "$12.50", "€9,99". Валюта — за символом/кодом,
+  // без них вважаємо гривнею.
+  function parseMoneyText(raw){
+    var t = String(raw || '').replace(/[   ]/g, ' ').trim();
+    var cur = 'UAH';
+    if (/\$|USD|дол/i.test(t)) cur = 'USD';
+    else if (/€|EUR|євро/i.test(t)) cur = 'EUR';
+    var neg = /^-|−/.test(t);
+    var num = t.replace(/[^0-9.,]/g, '');
+    if (!num) return null;
+    var lastDot = num.lastIndexOf('.'), lastCom = num.lastIndexOf(',');
+    var dec = -1;
+    if (lastDot !== -1 && lastCom !== -1) dec = Math.max(lastDot, lastCom);
+    else {
+      var i = Math.max(lastDot, lastCom);
+      // Один роздільник: десятковий, якщо після нього 1-2 цифри ("450,5", "12.50"),
+      // інакше розділювач тисяч ("1,234").
+      if (i !== -1 && num.length - i - 1 <= 2) dec = i;
+    }
+    var intPart = (dec === -1 ? num : num.slice(0, dec)).replace(/[.,]/g, '');
+    var frac = dec === -1 ? '' : num.slice(dec + 1).replace(/[.,]/g, '');
+    var v = parseFloat(intPart + (frac ? '.' + frac : ''));
+    if (!isFinite(v)) return null;
+    return { value: neg ? -v : v, cur: cur };
+  }
+  // Курс НБУ для валюти на дату оплати; кешується назавжди в localStorage
+  // (курс минулої дати не змінюється). null — якщо отримати не вдалося.
+  async function okxFxRate(cur, dt){
+    var ymd = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate());
+    var ck = 'fx:' + cur + ':' + ymd;
+    var cached = Number(localGet(ck));
+    if (cached > 0) return cached;
+    try {
+      var res = await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=' + cur + '&date=' + ymd + '&json');
+      var data = await res.json();
+      var r = data && data[0] && Number(data[0].rate);
+      if (r > 0){ localSet(ck, String(r)); return r; }
+    } catch(e){}
+    return null;
+  }
+  function okxLocalKeys(){
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if (k && k.indexOf(STORAGE_PREFIX + OKX_PREFIX) === 0) out.push(k.slice(STORAGE_PREFIX.length));
+      }
+    } catch(e){}
+    return out.sort();
+  }
+  var okxApplying = false;
+  // Розкладає всі збережені оплати OKX по днях: okxAuto/okxTx, а okx — лише
+  // якщо його не виправляли вручну. Старі дні (внесені однією сумою до появи
+  // частин) не чіпає — так само, як Mono.
+  async function applyOkx(){
+    if (okxApplying) return;
+    okxApplying = true;
+    try {
+      var byDay = {};
+      var keys = okxLocalKeys();
+      for (var i = 0; i < keys.length; i++){
+        var k = keys[i];
+        var dt = new Date(k.slice(OKX_PREFIX.length));
+        if (isNaN(dt.getTime())) continue;
+        var raw = String(localGet(k) || '');
+        var nl = raw.indexOf('\n');
+        var amtText = nl === -1 ? raw : raw.slice(0, nl);
+        var merchant = (nl === -1 ? '' : raw.slice(nl + 1)).trim().slice(0, 60) || 'OKX Card';
+        var pm = parseMoneyText(amtText);
+        var row = { t: Math.floor(dt.getTime() / 1000), desc: merchant, amt: 0, counted: false, reason: '' };
+        if (!pm){ row.reason = 'не вдалося прочитати суму «' + amtText.slice(0, 20) + '»'; }
+        else if (pm.cur === 'UAH'){ row.amt = -pm.value; row.counted = true; }
+        else {
+          var rate = await okxFxRate(pm.cur, dt);
+          if (rate){
+            row.amt = -Math.round(pm.value * rate * 100) / 100; row.counted = true;
+            row.reason = (pm.cur === 'USD' ? '$' : '€') + pm.value + ' за курсом НБУ ' + rate.toFixed(2);
+          } else row.reason = 'немає курсу ' + pm.cur + ', не враховано';
+        }
+        var id = monthKeyOf(dt) + '|' + dt.getDate();
+        (byDay[id] = byDay[id] || []).push(row);
+      }
+      var touched = {};
+      Object.keys(byDay).forEach(function(id){
+        var key = id.split('|')[0], d = Number(id.split('|')[1]);
+        var m = ensureMonth(key);
+        var parts = dayParts(m, d);
+        if (parts.legacy) return;
+        var rows = byDay[id].sort(function(a, b){ return a.t - b.t; });
+        var sum = 0, anyCounted = false;
+        rows.forEach(function(r){ if (r.counted){ sum += -r.amt; anyCounted = true; } });
+        sum = Math.round(sum * 100) / 100;
+        var patch = { okxAuto: anyCounted ? sum : null, okxTx: rows };
+        if (!parts.okxManual) patch.okx = anyCounted ? sum : null;
+        var before = JSON.stringify(m.days[d] || {});
+        setDayParts(key, d, patch, { noSave: true });
+        if (JSON.stringify(m.days[d]) !== before) touched[key] = true;
+      });
+      Object.keys(touched).forEach(function(k){ saveMonth(k); });
+      if (Object.keys(touched).length) render();
+    } finally {
+      okxApplying = false;
+      updateOkxStatusUI();
+    }
+  }
+  function updateOkxStatusUI(){
+    var el = document.getElementById('okx-status');
+    if (!el) return;
+    if (!getWebAppUrl()){
+      el.textContent = 'Потрібна синхронізація з Google Таблицею (блок вище) — через неї iPhone передає оплати.';
+      el.style.color = C_WARN;
+      return;
+    }
+    var keys = okxLocalKeys();
+    el.style.color = 'var(--text-muted)';
+    if (!keys.length){ el.textContent = 'Ще не отримано жодної оплати.'; return; }
+    var last = keys[keys.length - 1];
+    var raw = String(localGet(last) || '').split('\n');
+    el.textContent = 'Отримано оплат: ' + keys.length + ' · остання ' + fmtLastSync(last.slice(OKX_PREFIX.length)) + ' — ' + (raw[0] || '') + (raw[1] ? ' · ' + raw[1] : '');
+  }
 
   function setDayNote(key, d, val){
     var m = ensureMonth(key);
@@ -1547,12 +1714,93 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     saveMonth(key);
   }
 
+  // Блок автоматичного джерела (Mono, OKX): поле, яке заповнюється само, але
+  // редагується вручну; під ним — звідки число й розгортний список операцій.
+  // cfg: { key, d, parts, field: 'mono'|'okx', label, connected, connectHint,
+  //        legacyHint, onChange(v) }
+  function buildAutoPart(cfg){
+    var p = cfg.parts, f = cfg.field;
+    var val = p[f], manual = p[f + 'Manual'], autoV = p[f + 'Auto'], tx = p[f + 'Tx'];
+    var wrap = document.createElement('div'); wrap.className = 'part-block';
+    var row = document.createElement('div'); row.className = 'part-row';
+    var lbl = document.createElement('span'); lbl.className = 'part-label'; lbl.textContent = cfg.label;
+    var box = document.createElement('div'); box.className = 'stepper-pill part-pill';
+    var input = document.createElement('input'); input.className = 'pill-input'; input.type = 'text';
+    input.inputMode = 'decimal'; input.enterKeyHint = 'done'; input.autocomplete = 'off';
+    input.placeholder = cfg.connected ? '—' : 'вручну';
+    // Кома й копійки, як у банку: 639.5 → "639,50" (поле приймає і крапку, і кому).
+    input.value = val === null ? '' : (val % 1 ? val.toFixed(2) : String(val)).replace('.', ',');
+    var unit = document.createElement('span'); unit.className = 'stepper-unit'; unit.textContent = '₴';
+    box.appendChild(input); box.appendChild(unit);
+    row.appendChild(lbl); row.appendChild(box);
+    wrap.appendChild(row);
+    input.oninput = function(){
+      var norm = normalizeExpr(input.value);
+      if (norm !== input.value) input.value = norm;
+      var v = evalExpr(input.value);
+      // Ручна правка "закріплює" значення: наступне автооновлення його не
+      // перезапише (повернути автоматичне можна кнопкою нижче).
+      var patch = {}; patch[f] = v; patch[f + 'Manual'] = true;
+      setDayParts(cfg.key, cfg.d, patch);
+      cfg.onChange(v);
+    };
+    input.onfocus = function(){ input.select(); };
+    input.onblur = function(){ render(); };
+    input.addEventListener('keydown', function(e){ if (e.key === 'Enter') input.blur(); });
+
+    var meta = document.createElement('div'); meta.className = 'part-meta';
+    var counted = tx.filter(function(r){ return r.counted; }).length;
+    var changed = manual && autoV !== null && autoV !== val;
+    if (p.legacy && cfg.legacyHint) meta.textContent = cfg.legacyHint;
+    else if (p.legacy) meta.textContent = '';
+    else if (changed) meta.textContent = 'змінено вручну';
+    else if (tx.length) meta.textContent = 'автоматично';
+    else if (!cfg.connected) meta.textContent = cfg.connectHint;
+    else meta.textContent = 'операцій немає';
+    if (tx.length && !p.legacy){
+      var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'part-link';
+      var skipped = tx.length - counted;
+      var label = counted + ' ' + pluralizeOps(counted) + (skipped ? ' (+' + skipped + ' не враховано)' : '');
+      toggle.textContent = label + ' ▾';
+      var list = document.createElement('div'); list.className = 'mono-tx'; list.style.display = 'none';
+      tx.forEach(function(r){
+        var it = document.createElement('div'); it.className = 'mono-tx-row' + (r.counted ? '' : ' is-skip');
+        var dt = new Date(r.t * 1000);
+        it.innerHTML = '<span class="mono-tx-time">' + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + '</span>' +
+          '<span class="mono-tx-desc"></span><span class="mono-tx-amt">' + (r.amt > 0 ? '+' : '−') + fmtMoneyExact(Math.abs(r.amt)) + '</span>';
+        it.querySelector('.mono-tx-desc').textContent = r.desc + (r.reason ? ' · ' + r.reason + (r.counted || /не врахован/.test(r.reason) ? '' : ', не враховано') : '');
+        list.appendChild(it);
+      });
+      toggle.onclick = function(){
+        var open = list.style.display !== 'none';
+        list.style.display = open ? 'none' : 'block';
+        toggle.textContent = label + (open ? ' ▾' : ' ▴');
+      };
+      meta.appendChild(document.createTextNode(meta.textContent ? ' · ' : ''));
+      meta.appendChild(toggle);
+      wrap.appendChild(meta);
+      wrap.appendChild(list);
+    } else if (meta.textContent){
+      wrap.appendChild(meta);
+    }
+    if (!p.legacy && changed){
+      var back = document.createElement('button'); back.type = 'button'; back.className = 'part-link';
+      back.textContent = '↺ повернути автоматичне (' + fmtMoneyExact(autoV) + ')';
+      back.onclick = function(){
+        var patch = {}; patch[f] = autoV; patch[f + 'Manual'] = false;
+        setDayParts(cfg.key, cfg.d, patch); render();
+      };
+      wrap.appendChild(back);
+    }
+    return wrap;
+  }
+
   function dayMetricRow(key, d, calc, opts){
     opts = opts || {};
     var m = ensureMonth(key);
     var plan = calc.plans[d];
     var parts = dayParts(m, d);
-    var mono = parts.mono, other = parts.other;
+    var mono = parts.mono, okx = parts.okx, other = parts.other;
     var note = (m.days[d] && m.days[d].note) || '';
     var block = document.createElement('div'); block.className = 'metric-block';
     // opts.hideLabel — у картці "Сьогодні" підпис "Витрачено сьогодні" разом з
@@ -1566,7 +1814,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     // Підсумок дня + дельта до плану одним рядком, оновлюється на кожен символ.
     var deltaEl = document.createElement('div'); deltaEl.className = 'delta'; deltaEl.style.display = 'none';
     function updateDelta(){
-      var val = partsTotal(mono, other);
+      var val = partsTotal(mono, okx, other);
       if (val === null){ deltaEl.style.display = 'none'; return; }
       var diff = plan - val;
       deltaEl.className = 'delta ' + (diff >= 0 ? 'delta-good' : 'delta-bad');
@@ -1577,76 +1825,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       deltaEl.style.display = '';
     }
 
-    // ---- Mono: заповнюється з виписки, але редагується вручну.
-    var monoWrap = document.createElement('div'); monoWrap.className = 'part-block';
-    var monoRow = document.createElement('div'); monoRow.className = 'part-row';
-    var monoLbl = document.createElement('span'); monoLbl.className = 'part-label'; monoLbl.textContent = 'Mono';
-    var monoBox = document.createElement('div'); monoBox.className = 'stepper-pill part-pill';
-    var monoInput = document.createElement('input'); monoInput.className = 'pill-input'; monoInput.type = 'text';
-    monoInput.inputMode = 'decimal'; monoInput.enterKeyHint = 'done'; monoInput.autocomplete = 'off';
-    monoInput.placeholder = monoToken() ? '—' : 'вручну';
-    // Кома й копійки, як у банку: 639.5 → "639,50" (поле приймає і крапку, і кому).
-    monoInput.value = mono === null ? '' : (mono % 1 ? mono.toFixed(2) : String(mono)).replace('.', ',');
-    var monoUnit = document.createElement('span'); monoUnit.className = 'stepper-unit'; monoUnit.textContent = '₴';
-    monoBox.appendChild(monoInput); monoBox.appendChild(monoUnit);
-    monoRow.appendChild(monoLbl); monoRow.appendChild(monoBox);
-    monoWrap.appendChild(monoRow);
-    monoInput.oninput = function(){
-      var norm = normalizeExpr(monoInput.value);
-      if (norm !== monoInput.value) monoInput.value = norm;
-      mono = evalExpr(monoInput.value);
-      // Будь-яка ручна правка Mono "закріплює" значення: наступне оновлення
-      // виписки його не перезапише (повернути авто можна кнопкою нижче).
-      setDayParts(key, d, { mono: mono, monoManual: true });
-      updateDelta();
-    };
-    monoInput.onfocus = function(){ monoInput.select(); };
-    monoInput.onblur = function(){ render(); };
-    monoInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') monoInput.blur(); });
+    block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'mono', label: 'Mono',
+      connected: !!monoToken(), connectHint: 'автозаповнення: підключи Монобанк у Налаштуваннях',
+      legacyHint: 'день внесено однією сумою раніше — вона в «Інші»',
+      onChange: function(v){ mono = v; updateDelta(); } }));
+    block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'okx', label: 'OKX',
+      connected: okxLocalKeys().length > 0, connectHint: 'автозаповнення: налаштуй оплати Apple Pay (Налаштування)',
+      onChange: function(v){ okx = v; updateDelta(); } }));
 
-    // Рядок стану під Mono: звідки число й список операцій виписки.
-    var meta = document.createElement('div'); meta.className = 'part-meta';
-    var counted = parts.monoTx.filter(function(r){ return r.counted; }).length;
-    var bits = [];
-    if (parts.legacy) bits.push('день внесено однією сумою раніше — вона в «Інші»');
-    else if (parts.monoManual && parts.monoAuto !== null && parts.monoAuto !== mono) bits.push('змінено вручну');
-    else if (parts.monoTx.length) bits.push('з виписки');
-    else if (!monoToken()) bits.push('автозаповнення: підключи Монобанк у Налаштуваннях');
-    else bits.push('операцій з картки немає');
-    meta.textContent = bits.join(' · ');
-    if (parts.monoTx.length){
-      var txToggle = document.createElement('button'); txToggle.type = 'button'; txToggle.className = 'part-link';
-      txToggle.textContent = counted + ' ' + pluralizeOps(counted) + (parts.monoTx.length > counted ? ' (+' + (parts.monoTx.length - counted) + ' не враховано)' : '') + ' ▾';
-      var txList = document.createElement('div'); txList.className = 'mono-tx'; txList.style.display = 'none';
-      parts.monoTx.forEach(function(r){
-        var row = document.createElement('div'); row.className = 'mono-tx-row' + (r.counted ? '' : ' is-skip');
-        var dt = new Date(r.t * 1000);
-        row.innerHTML = '<span class="mono-tx-time">' + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + '</span>' +
-          '<span class="mono-tx-desc"></span><span class="mono-tx-amt">' + (r.amt > 0 ? '+' : '−') + fmtMoneyExact(Math.abs(r.amt)) + '</span>';
-        row.querySelector('.mono-tx-desc').textContent = r.desc + (r.reason ? ' · ' + r.reason + (r.counted ? '' : ', не враховано') : '');
-        txList.appendChild(row);
-      });
-      txToggle.onclick = function(){
-        var open = txList.style.display !== 'none';
-        txList.style.display = open ? 'none' : 'block';
-        txToggle.textContent = txToggle.textContent.replace(open ? '▴' : '▾', open ? '▾' : '▴');
-      };
-      meta.appendChild(document.createTextNode(' · '));
-      meta.appendChild(txToggle);
-      monoWrap.appendChild(meta);
-      monoWrap.appendChild(txList);
-    } else {
-      monoWrap.appendChild(meta);
-    }
-    if (!parts.legacy && parts.monoManual && parts.monoAuto !== null && parts.monoAuto !== mono){
-      var resetAuto = document.createElement('button'); resetAuto.type = 'button'; resetAuto.className = 'part-link';
-      resetAuto.textContent = '↺ повернути з виписки (' + fmtMoneyExact(parts.monoAuto) + ')';
-      resetAuto.onclick = function(){ setDayParts(key, d, { mono: parts.monoAuto, monoManual: false }); render(); };
-      monoWrap.appendChild(resetAuto);
-    }
-    block.appendChild(monoWrap);
-
-    // ---- Інші: усе, що не з картки Моно, вручну (з калькулятором).
+    // ---- Інші: усе решта, вручну (з калькулятором).
     var otherLbl = document.createElement('div'); otherLbl.className = 'part-label part-label-top'; otherLbl.textContent = 'Інші';
     block.appendChild(otherLbl);
     var stepperRow = document.createElement('div'); stepperRow.className = 'stepper-row-wrap';
@@ -2053,8 +2240,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     // у finish().
     // Аркуш заповнює частину "Інші"; Mono з виписки показуємо рядком над
     // полем, а дельта рахується від суми обох частин.
-    var monoNow = null;
-    var pill = stepperPill(null, function(v){ setDayParts(key, days[idx], { other: v }); showDelta(partsTotal(monoNow, v)); }, function(){}, { noHint: true });
+    var monoNow = null, okxNow = null;
+    var pill = stepperPill(null, function(v){ setDayParts(key, days[idx], { other: v }); showDelta(partsTotal(monoNow, okxNow, v)); }, function(){}, { noHint: true });
     wrap.appendChild(pill);
     var input = pill.querySelector('.pill-input');
 
@@ -2068,11 +2255,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       $('bulk-progress').textContent = (idx + 1) + ' з ' + days.length + ' · ' + monthLabel(key);
       $('bulk-plan').textContent = 'План на цей день: ' + fmtUAH(planNow);
       var pr = dayParts(ensureMonth(key), d);
-      monoNow = pr.mono;
+      monoNow = pr.mono; okxNow = pr.okx;
       input.value = pr.other === null ? '' : String(pr.other);
-      $('bulk-mono').textContent = pr.mono === null ? '' : ('Mono з виписки: ' + fmtMoneyExact(pr.mono) + ' — тут лише інші витрати');
-      $('bulk-mono').style.display = pr.mono === null ? 'none' : '';
-      showDelta(partsTotal(pr.mono, pr.other));
+      var auto = [];
+      if (pr.mono !== null) auto.push('Mono ' + fmtMoneyExact(pr.mono));
+      if (pr.okx !== null) auto.push('OKX ' + fmtMoneyExact(pr.okx));
+      $('bulk-mono').textContent = auto.length ? ('Автоматично: ' + auto.join(' · ') + ' — тут лише інші витрати') : '';
+      $('bulk-mono').style.display = auto.length ? '' : 'none';
+      showDelta(partsTotal(pr.mono, pr.okx, pr.other));
       $('bulk-next').textContent = (idx === days.length - 1) ? 'Готово' : 'Далі →';
       // focus() на вже сфокусованому полі — no-op, який НЕ закриває клавіатуру.
       input.focus();
@@ -2927,7 +3117,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   ensureMonth(TODAY_KEY);
   // Mono — після підтягування з Google Таблиці, щоб не змагатися з ним за
   // ті самі місяці.
-  loadAndSync().then(function(){ monoSync(false); });
+  loadAndSync().then(applyOkx).then(function(){ monoSync(false); });
   updateExportStatusUI();
 
   if (firstEverLaunch){
