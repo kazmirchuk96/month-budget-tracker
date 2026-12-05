@@ -68,7 +68,7 @@
   --fs-md: 14px;
   --fs-lg: 16px;
   --fs-xl: 22px;
-  --fs-display: 40px;
+  --fs-display: 36px;
   --fs-h1: var(--fs-xl);
 
   --lh-display: 1.05;
@@ -285,7 +285,33 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .okx-rev-note { font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--sp-2); line-height: var(--lh-caption); }
 .mono-tx-amt { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 
-.row-item { border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-2); background: var(--surface-1); border: var(--bw) solid var(--border); border-left: var(--bw-accent) solid var(--border); cursor: pointer; }
+.glist { background: var(--surface-1); border: var(--bw) solid var(--border); border-radius: var(--r-lg); overflow: hidden; margin-bottom: var(--sp-3); }
+.glist > .row-item { border: none; border-radius: 0; margin: 0; background: transparent; }
+.glist > .row-item + .row-item { border-top: var(--bw) solid var(--border); }
+.glist-label { font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: var(--sp-2) var(--sp-1) var(--sp-2); }
+.lrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 40px; }
+.lrow-l { min-width: 0; display: flex; align-items: center; gap: var(--sp-3); }
+.lrow-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--surface-3); }
+.lrow-t { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow-s { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow-r { text-align: right; flex-shrink: 0; }
+.lrow-v { font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.lrow-d { font-size: var(--fs-xs); font-weight: 500; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.lrow-bar { height: 4px; width: 120px; max-width: 100%; border-radius: 2px; background: var(--surface-3); margin-top: 6px; overflow: hidden; }
+.lrow-bar > i { display: block; height: 100%; border-radius: 2px; }
+.row-item.is-empty .lrow-t { color: var(--text-secondary); font-weight: 500; }
+.yr-total { display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; margin-top: 2px; }
+.yr-chart { display: flex; align-items: stretch; gap: 4px; height: 132px; margin: var(--sp-4) 0 var(--sp-1); }
+.yr-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; background: none; border: none; padding: 0; font-family: inherit; cursor: pointer; }
+.yr-plot { position: relative; flex: 1; width: 100%; }
+.yr-plot::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; border-top: var(--bw) solid var(--border-strong); }
+.yr-bar { position: absolute; left: 15%; right: 15%; border-radius: 3px; }
+.yr-bar.is-forecast { opacity: 0.45; outline: 1px dashed currentColor; outline-offset: -1px; }
+.yr-col.is-sel .yr-m { color: var(--text-primary); font-weight: 600; }
+.yr-m { font-size: 10px; color: var(--text-muted); margin-top: 4px; height: 14px; }
+.yr-cap { font-size: var(--fs-sm); color: var(--text-secondary); min-height: 1.4em; margin-bottom: var(--sp-3); }
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 150; }
+.row-item { border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-2); background: var(--surface-1); border: var(--bw) solid var(--border); cursor: pointer; }
 .progress-track { width: 56px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; flex-shrink: 0; }
 .progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease, background 0.3s; }
 
@@ -299,7 +325,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .mp-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
 .mp-day { font-size: var(--fs-sm); color: var(--text-secondary); }
 .mp-main { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: 2px; }
-:root { --fs-xl-num: 34px; }
+:root { --fs-xl-num: 28px; }
 .mp-bar { position: relative; height: 8px; border-radius: 4px; background: var(--surface-3); margin-top: var(--sp-3); overflow: visible; }
 .mp-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; }
 .mp-bar i.spent { background: var(--accent); z-index: 2; }
@@ -358,10 +384,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   .hero-head { padding: var(--sp-4); }
   .hero-panel { padding: var(--sp-4); }
   #tracker-root { padding-left: max(var(--sp-3), env(safe-area-inset-left)); padding-right: max(var(--sp-3), env(safe-area-inset-right)); }
-  :root { --fs-display: 32px; --fs-h1: 17px; }
+  :root { --fs-display: 29px; --fs-h1: 17px; }
 }
 @media (min-width: 900px) {
-  :root { --fs-display: 50px; }
+  :root { --fs-display: 45px; }
   .card { padding: var(--sp-6); }
   #tracker-root { max-width: 780px; }
 }
@@ -402,6 +428,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         <button class="menu-item" id="export-json"><span data-icon="download"></span>Експорт JSON</button>
         <button class="menu-item" id="export-csv"><span data-icon="download"></span>Експорт CSV</button>
         <button class="menu-item" id="import-json"><span data-icon="upload"></span>Імпорт JSON</button>
+        <button class="menu-item" id="snow-toggle" style="display:none;"><span style="width:16px; text-align:center;">❄</span><span id="snow-toggle-label">Вимкнути сніг</span></button>
         <input type="file" id="import-file-input" accept="application/json" style="display:none;">
         <div style="padding:var(--sp-2) var(--sp-3); font-size:var(--fs-xs); color:var(--text-muted); border-top: var(--bw) solid var(--border); margin-top:var(--sp-1);"><span id="save-status" class="save-status">Збережено ✓</span></div>
         <!-- Раніше просто статичний текст, що дублювався в Налаштуваннях без
@@ -495,7 +522,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v43 · новий «Прогрес місяця», «Завтра можна» в картці дня</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v44 · нова історія днів і місяців, огляд року, сніг</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2388,11 +2415,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var block = document.createElement('div'); block.className = 'metric-block';
     // opts.hideLabel — у картці "Сьогодні" підпис "Витрачено сьогодні" разом з
     // кнопкою "скинути" малює сама картка (одним рядком над полем).
-    if (!opts.hideLabel){
-      var top = document.createElement('div'); top.className = 'metric-top-row';
-      var lbl = document.createElement('span'); lbl.className = 'metric-label'; lbl.textContent = 'Витрачено'; top.appendChild(lbl);
-      block.appendChild(top);
-    }
 
     // Підсумок дня + дельта до плану одним рядком, оновлюється на кожен символ.
     var deltaEl = document.createElement('div'); deltaEl.className = 'delta'; deltaEl.style.display = 'none';
@@ -2706,12 +2728,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   function weekNumOfDay(day){ return Math.floor((day - 1) / 7) + 1; }
   function buildWeekLabel(wk, weekStart, weekEnd){
     var el = document.createElement('div');
-    el.style.cssText = 'font-size:var(--fs-xs); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.03em; padding:var(--sp-3) var(--sp-1) var(--sp-1);';
-    el.textContent = 'Тиждень ' + wk + ' · дні ' + weekStart + '–' + weekEnd;
+    el.className = 'glist-label';
+    el.textContent = 'Тиждень ' + wk + ' · ' + weekStart + '–' + weekEnd;
     return el;
   }
-  function appendDayHistoryRows(container, key, calc, fromDay, toDay, idFor){
+  function appendDayHistoryRows(outer, key, calc, fromDay, toDay, idFor){
     var m = ensureMonth(key);
+    // Рядки — у згрупованих списках (.glist), по одному на тиждень.
+    var container = null;
+    function newGroup(){ container = document.createElement('div'); container.className = 'glist'; outer.appendChild(container); }
     var runHigh = null; // найновіший (більший номер) день поточної порожньої серії
     var showWeekLabels = (toDay - fromDay + 1) > 7;
     var lastWeek = null;
@@ -2731,8 +2756,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         lastWeek = wk;
         var weekStart = (wk - 1) * 7 + 1;
         var weekEnd = Math.min(weekStart + 6, calc.N);
-        container.appendChild(buildWeekLabel(wk, weekStart, weekEnd));
+        outer.appendChild(buildWeekLabel(wk, weekStart, weekEnd));
+        newGroup();
       }
+      if (!container) newGroup();
       var a = actualOf(m, d);
       if (a === null){
         if (runHigh === null) runHigh = d;
@@ -2745,18 +2772,17 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
   function buildEmptyRunRow(key, calc, lowDay, highDay, idFor){
     var p = parseMonthKey(key);
-    var item = document.createElement('div'); item.className = 'row-item';
-    item.style.borderLeftColor = 'var(--border)';
+    var item = document.createElement('div'); item.className = 'row-item is-empty';
     // data-range-* — щоб клік по крапці дня в journey-стрічці (renderJourney)
     // міг знайти й розгорнути групу, навіть якщо конкретний day-row- ще не
     // побудований (див. обробник кліку там).
     item.setAttribute('data-range-low', lowDay);
     item.setAttribute('data-range-high', highDay);
     var count = highDay - lowDay + 1;
-    var header = document.createElement('div');
-    header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);';
-    header.innerHTML = '<strong style="font-size:var(--fs-sm);">' + lowDay + '–' + dateLabel(p.y, p.m, highDay) + '</strong>' +
-      '<span style="font-size:var(--fs-xs); color:var(--text-muted);">' + count + ' ' + pluralizeDays(count) + ' без даних · тапни, щоб заповнити</span>';
+    var header = document.createElement('div'); header.className = 'lrow';
+    header.innerHTML = '<div class="lrow-l"><span class="lrow-dot"></span><div style="min-width:0;"><div class="lrow-t">' + lowDay + '–' + dateLabel(p.y, p.m, highDay) + '</div>' +
+      '<div class="lrow-s">' + count + ' ' + pluralizeDays(count) + ' без даних</div></div></div>' +
+      '<div class="lrow-r"><div class="lrow-d" style="color:var(--accent-text); font-size:var(--fs-sm);">Заповнити</div></div>';
     item.appendChild(header);
     // Тап по групі відкриває послідовне заповнення саме цих днів, а не
     // розгортає їх у N окремих рядків — це рівно те, що обіцяє підпис
@@ -2774,16 +2800,20 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var actual = actualOf(m, d);
     var plan = calc.plans[d];
     var p = parseMonthKey(key);
-    var item = document.createElement('div'); item.className = 'row-item';
+    var item = document.createElement('div'); item.className = 'row-item' + (actual === null ? ' is-empty' : '');
     if (opts.id) item.id = opts.id;
-    var color = actual === null ? 'var(--border)' : (actual <= plan ? C_ACCENT : C_DANGER);
-    item.style.borderLeftColor = color;
-    var header = document.createElement('div');
-    header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);';
-    var statusText = actual === null ? 'немає даних' : (actual <= plan ? fmtUAH(plan - actual) + ' заощаджено' : fmtUAH(actual - plan) + ' перевитрата');
-    header.innerHTML = '<div style="min-width:0;"><strong style="font-size:var(--fs-sm);">' + (opts.label || dateLabel(p.y, p.m, d)) + '</strong>' +
-      '<span style="color:var(--text-secondary); font-size:var(--fs-xs); margin-left:var(--sp-2);">план ' + fmtUAH(plan) + (actual !== null ? (' · факт ' + fmtUAH(actual)) : '') + '</span></div>' +
-      '<span style="font-size:var(--fs-xs); color:' + color + '; font-weight:500; white-space:nowrap;">' + statusText + '</span>';
+    // v44: рядок як у списку — зліва дата й план, справа факт і різниця.
+    // Кольорова крапка замість рейки зліва (стан видно й з кольору різниці).
+    var good = actual !== null && actual <= plan;
+    var color = actual === null ? 'var(--surface-3)' : (good ? C_ACCENT : C_DANGER);
+    var header = document.createElement('div'); header.className = 'lrow';
+    var wd = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(p.y, p.m - 1, d).getDay()];
+    header.innerHTML = '<div class="lrow-l"><span class="lrow-dot" style="background:' + color + '"></span><div style="min-width:0;">' +
+      '<div class="lrow-t">' + (opts.label || dateLabel(p.y, p.m, d)) + '</div>' +
+      '<div class="lrow-s">' + wd + ' · план ' + fmtUAH(plan) + '</div></div></div>' +
+      '<div class="lrow-r"><div class="lrow-v">' + (actual === null ? '—' : fmtUAH(actual)) + '</div>' +
+      '<div class="lrow-d" style="color:' + (actual === null ? 'var(--text-muted)' : (good ? 'var(--accent-text)' : C_DANGER)) + '">' +
+      (actual === null ? 'немає даних' : (good ? '+' + fmtUAH(plan - actual) : '−' + fmtUAH(actual - plan))) + '</div></div>';
     item.appendChild(header);
     var body = document.createElement('div'); body.style.cssText = 'margin-top:var(--sp-3); display:none;';
     var built = false;
@@ -3505,46 +3535,79 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var keys = listAllMonthKeys().filter(function(k){ return parseMonthKey(k).y === year; }).sort();
     return keys.map(function(k){ return { key: k, s: monthSummary(k) }; }).filter(function(x){ return x.s.anyData; });
   }
+  // v44. Порівнюємо лише ЗАВЕРШЕНІ місяці: поточний ще не закінчився, тож
+  // його «заощаджено» штучно велике (раніше грудень на 5-й день виходив
+  // «найкращим місяцем» і завищував середнє). Поточний показуємо окремо —
+  // прозорим стовпчиком за прогнозом.
+  var yearSel = null;
   function renderYearSummary(){
     var el = $('year-summary');
     if (!el) return;
-    var months = computeYearMonths();
-    if (!months.length){
+    var year = parseMonthKey(TODAY_KEY).y;
+    var all = computeYearMonths();
+    var done = all.filter(function(x){ return x.key < TODAY_KEY; });
+    var curCalc = computePlans(TODAY_KEY), curM = ensureMonth(TODAY_KEY);
+    var fc = computeForecast(curCalc, curM);
+    if (!all.length){
       el.innerHTML = '<div style="font-size:var(--fs-sm); color:var(--text-muted); padding:var(--sp-3) 0;">Огляд з\'явиться, коли буде введено хоча б декілька днів витрат.</div>';
       return;
     }
-    var sumOverUnder = 0, best = months[0], worst = months[0];
-    months.forEach(function(x){
-      sumOverUnder += x.s.overUnderUSD;
-      if (x.s.overUnderUSD > best.s.overUnderUSD) best = x;
-      if (x.s.overUnderUSD < worst.s.overUnderUSD) worst = x;
+    var vals = {}; // 1..12 → {v, forecast}
+    done.forEach(function(x){ vals[parseMonthKey(x.key).m] = { v: x.s.overUnderUSD, key: x.key }; });
+    if (fc && parseMonthKey(TODAY_KEY).y === year) vals[parseMonthKey(TODAY_KEY).m] = { v: fc.overUnderUSD, key: TODAY_KEY, forecast: true };
+    var total = 0, best = null, worst = null;
+    done.forEach(function(x){
+      total += x.s.overUnderUSD;
+      if (!best || x.s.overUnderUSD > best.s.overUnderUSD) best = x;
+      if (!worst || x.s.overUnderUSD < worst.s.overUnderUSD) worst = x;
     });
-    var avg = sumOverUnder / months.length;
-    var maxAbs = Math.max.apply(null, months.map(function(x){ return Math.abs(x.s.overUnderUSD); })) || 1;
-
-    var summaryRow = '<div style="display:flex; gap:var(--sp-5); flex-wrap:wrap; margin-bottom:var(--sp-4);">' +
-      '<div><div style="font-size:var(--fs-xs); color:var(--text-muted);">Середнє за місяць</div><div style="font-size:var(--fs-sm); font-weight:500; color:' + (avg >= 0 ? C_ACCENT : C_DANGER) + ';">' + fmtSignedUSD(avg) + '</div></div>';
-    if (months.length > 1){
-      summaryRow += '<div><div style="font-size:var(--fs-xs); color:var(--text-muted);">Найкращий місяць</div><div style="font-size:var(--fs-sm); font-weight:500; color:' + C_ACCENT + ';">' + monthLabel(best.key) + '</div></div>' +
-        '<div><div style="font-size:var(--fs-xs); color:var(--text-muted);">Найгірший місяць</div><div style="font-size:var(--fs-sm); font-weight:500; color:' + C_DANGER + ';">' + monthLabel(worst.key) + '</div></div>';
+    var maxAbs = Math.max.apply(null, Object.keys(vals).map(function(k){ return Math.abs(vals[k].v); }).concat([1]));
+    var signed = function(v){ return fmtSignedUSD(v).replace('-', '−'); };
+    var html = '<div class="card">' +
+      '<div class="mp-head"><div class="hero-kicker" style="margin:0;">' + (done.length ? (total >= 0 ? 'Заощаджено' : 'Перевитрачено') + ' за ' + year + ' рік' : year + ' рік') + '</div>' +
+      '<div class="mp-day">' + done.length + ' ' + pluralizeMonths(done.length) + ' завершено</div></div>';
+    if (done.length){
+      html += '<div class="yr-total"><span class="hero-num" style="font-size:var(--fs-xl-num); color:' + (total >= 0 ? 'var(--text-primary)' : C_DANGER) + ';">' + fmtUSD(Math.abs(total)) + '</span>' +
+        '<span style="font-size:var(--fs-sm); color:var(--text-secondary);">відносно бюджету</span></div>';
     }
-    summaryRow += '</div>';
-
-    var bars = months.map(function(x){
-      var v = x.s.overUnderUSD;
-      var pct = Math.max(4, Math.round(Math.abs(v) / maxAbs * 100));
-      var color = v >= 0 ? C_ACCENT : C_DANGER;
-      var p = parseMonthKey(x.key);
-      var shortLabel = MONTH_NOM[p.m - 1].slice(0, 3);
-      return '<div style="display:flex; align-items:center; gap:var(--sp-2); margin-bottom:var(--sp-2);">' +
-        '<span style="font-size:var(--fs-xs); color:var(--text-muted); width:32px; flex-shrink:0;">' + shortLabel + '</span>' +
-        '<div style="flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; height:100%; background:' + color + ';"></div></div>' +
-        '<span style="font-size:var(--fs-xs); color:' + color + '; width:66px; text-align:right; flex-shrink:0;">' + fmtSignedUSD(v) + '</span></div>';
-    }).join('');
-
-    el.innerHTML = '<div class="card" style="padding: var(--sp-4); border-radius:var(--r-lg);">' +
-      '<div style="font-size:var(--fs-xs); color:var(--text-secondary); margin-bottom:var(--sp-3);">' + parseMonthKey(TODAY_KEY).y + ' · ' + months.length + ' ' + pluralizeMonths(months.length) + ' з даними</div>' +
-      summaryRow + bars + '</div>';
+    html += '<div class="yr-chart" role="list">';
+    for (var mo = 1; mo <= 12; mo++){
+      var it = vals[mo];
+      var bar = '';
+      if (it){
+        var h = Math.max(3, Math.abs(it.v) / maxAbs * 50);
+        var c = it.v >= 0 ? C_ACCENT : C_DANGER;
+        bar = '<span class="yr-bar' + (it.forecast ? ' is-forecast' : '') + '" style="background:' + c + '; color:' + c + '; ' + (it.v >= 0 ? 'bottom:50%; height:' + h + '%;' : 'top:50%; height:' + h + '%;') + '"></span>';
+      }
+      html += '<button type="button" class="yr-col' + (yearSel === mo ? ' is-sel' : '') + '" data-m="' + mo + '"' + (it ? '' : ' disabled') + ' role="listitem">' +
+        '<span class="yr-plot">' + bar + '</span><span class="yr-m">' + MONTH_NOM[mo - 1].slice(0, 3) + '</span></button>';
+    }
+    html += '</div><div class="yr-cap" id="yr-cap"></div>';
+    if (done.length > 1){
+      var stat = function(l, v, sub, col){ return '<div class="mp-stat"><div class="l">' + l + '</div><div class="v" style="color:' + col + '">' + v + '</div><div class="s">' + sub + '</div></div>'; };
+      html += '<div class="mp-stats" style="margin-bottom:0;">' +
+        stat('Середнє', signed(total / done.length), 'на місяць', total >= 0 ? 'var(--accent-text)' : C_DANGER) +
+        stat('Найкращий', MONTH_NOM[parseMonthKey(best.key).m - 1], signed(best.s.overUnderUSD), 'var(--text-primary)') +
+        stat('Найгірший', MONTH_NOM[parseMonthKey(worst.key).m - 1], signed(worst.s.overUnderUSD), 'var(--text-primary)') + '</div>';
+    }
+    html += '</div>';
+    el.innerHTML = html;
+    var cap = el.querySelector('#yr-cap');
+    function caption(mo){
+      var it = mo && vals[mo];
+      if (!it){ cap.textContent = 'Тапни стовпчик, щоб побачити місяць.'; return; }
+      cap.innerHTML = '<b style="color:var(--text-primary)">' + monthLabel(it.key) + '</b> · ' +
+        (it.forecast ? 'прогноз: ' : '') + (it.v >= 0 ? 'заощаджено ' : 'перевитрата ') +
+        '<span style="color:' + (it.v >= 0 ? 'var(--accent-text)' : C_DANGER) + '; font-weight:600;">' + fmtUSD(Math.abs(it.v)) + '</span>';
+    }
+    caption(yearSel);
+    Array.prototype.forEach.call(el.querySelectorAll('.yr-col'), function(b){
+      b.onclick = function(){
+        yearSel = Number(b.dataset.m);
+        Array.prototype.forEach.call(el.querySelectorAll('.yr-col'), function(o){ o.classList.toggle('is-sel', o === b); });
+        caption(yearSel);
+      };
+    });
   }
   $('year-toggle').onclick = function(){
     var open = $('year-summary').style.display !== 'none';
@@ -3622,8 +3685,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   var openMonthKey = null;   // який місяць в "Історія місяців" розгорнутий
   var openDayRows = {};      // 'ключ:день' -> true, які дні відкриті в редагування
   function renderMonthsHistory(){
-    var list = $('months-list');
-    list.innerHTML = '';
+    var outerList = $('months-list');
+    outerList.innerHTML = '';
+    var list = document.createElement('div'); list.className = 'glist';
     var keys = listAllMonthKeys().filter(function(k){ return k !== TODAY_KEY; }).sort().reverse();
     historyKeysOrder = keys;
     historyItemRefs = {};
@@ -3637,13 +3701,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var over = s.totalUSD > s.m.budgetUSD;
       var color = over ? C_DANGER : C_ACCENT;
       var item = document.createElement('div'); item.className = 'row-item';
-      item.style.borderLeftColor = color;
-      var header = document.createElement('div');
-      header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);';
-      header.innerHTML = '<div><strong style="font-size:var(--fs-sm);">' + monthLabel(key) + '</strong>' +
-        '<span style="color:var(--text-secondary); font-size:var(--fs-xs); margin-left:var(--sp-2);">' + fmtUSD(s.totalUSD) + ' з ' + fmtUSD(s.m.budgetUSD) + '</span></div>' +
-        '<div style="display:flex; align-items:center; gap:var(--sp-2);"><div class="progress-track"><div class="progress-fill" style="width:' + pct + '%; background:' + color + ';"></div></div>' +
-        '<span style="font-size:var(--fs-xs); color:' + color + '; font-weight:500; min-width:56px; text-align:right;">' + (over ? fmtSignedUSD(-s.overUnderUSD) : fmtSignedUSD(s.overUnderUSD)) + '</span></div>';
+      // Знак: «+» — заощадив відносно бюджету, «−» — перевитратив (раніше
+      // перевитрата показувалась як «+$24» червоним — суперечило огляду року).
+      var header = document.createElement('div'); header.className = 'lrow';
+      header.innerHTML = '<div class="lrow-l"><span class="lrow-dot" style="background:' + color + '"></span><div style="min-width:0;">' +
+        '<div class="lrow-t">' + monthLabel(key) + '</div>' +
+        '<div class="lrow-s">' + fmtUSD(s.totalUSD) + ' з ' + fmtUSD(s.m.budgetUSD) + '</div>' +
+        '<div class="lrow-bar"><i style="width:' + pct + '%; background:' + color + ';"></i></div></div></div>' +
+        '<div class="lrow-r"><div class="lrow-v" style="color:' + (over ? C_DANGER : 'var(--accent-text)') + '">' + fmtSignedUSD(s.overUnderUSD).replace('-', '−') + '</div>' +
+        '<div class="lrow-d" style="color:var(--text-muted)">' + (over ? 'перевитрата' : 'заощаджено') + '</div></div>';
       item.appendChild(header);
       var body = document.createElement('div'); body.style.cssText = 'margin-top:var(--sp-3); display:none;';
       var openBody = false;
@@ -3697,7 +3763,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       item.appendChild(body);
       list.appendChild(item);
     });
-    if (!list.children.length) list.innerHTML = '<div style="font-size:var(--fs-sm); color:var(--text-muted); padding:var(--sp-3) 0;">Історія з\'явиться, коли мине перший місяць трекінгу.</div>';
+    if (list.children.length) outerList.appendChild(list);
+    else outerList.innerHTML = '<div style="font-size:var(--fs-sm); color:var(--text-muted); padding:var(--sp-3) 0;">Історія з\'явиться, коли мине перший місяць трекінгу.</div>';
     // Повертаємо розгорнутий місяць після перебудови — інакше кожне збереження
     // суми (а воно тягне за собою render()) згортало б щойно відкритий місяць.
     if (openMonthKey && itemRefs[openMonthKey] && !itemRefs[openMonthKey].isOpen()) itemRefs[openMonthKey].toggle();
@@ -3708,6 +3775,73 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     $('months-list').style.display = open ? 'none' : 'block';
     $('months-chevron').style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
   };
+
+
+  // ---------- Сніг узимку (грудень–лютий) ----------
+  // Чисто декоративний шар: canvas з pointer-events:none, тож тапи й скрол
+  // проходять крізь нього. Не вмикається при «Зменшенні руху» в iOS,
+  // зупиняється, коли вкладка у фоні, і вимикається пунктом меню (прапорець
+  // snow-off у localStorage — налаштування саме цього пристрою).
+  (function initSnow(){
+    var mo = new Date().getMonth(); // 0 = січень
+    var winter = mo === 11 || mo === 0 || mo === 1;
+    var btn = document.getElementById('snow-toggle');
+    if (!winter) return;
+    btn.style.display = '';
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+    var off = localGet('snow-off') === '1';
+    var canvas = null, ctx = null, flakes = [], raf = 0, W = 0, H = 0, dpr = 1, last = 0;
+    function label(){ document.getElementById('snow-toggle-label').textContent = off ? 'Увімкнути сніг' : 'Вимкнути сніг'; }
+    function resize(){
+      if (!canvas) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function flake(y){
+      var r = 0.8 + Math.random() * 2.2;
+      return { x: Math.random() * W, y: y === undefined ? Math.random() * H : y, r: r,
+        vy: 12 + r * 9 + Math.random() * 8, sway: 8 + Math.random() * 18, ph: Math.random() * 6.28,
+        a: 0.18 + Math.random() * 0.35 };
+    }
+    function frame(t){
+      raf = requestAnimationFrame(frame);
+      var dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < flakes.length; i++){
+        var f = flakes[i];
+        f.y += f.vy * dt; f.ph += dt * 0.8;
+        if (f.y - f.r > H){ flakes[i] = flake(-5); continue; }
+        var x = f.x + Math.sin(f.ph) * f.sway;
+        ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832);
+        ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')'; ctx.fill();
+      }
+    }
+    function start(){
+      if (off || reduce || raf) return;
+      if (!canvas){
+        canvas = document.createElement('canvas'); canvas.id = 'snow'; canvas.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(canvas); ctx = canvas.getContext('2d');
+        window.addEventListener('resize', resize);
+      }
+      canvas.style.display = '';
+      resize();
+      var n = Math.round(Math.min(55, W * H / 11000));
+      if (flakes.length !== n){ flakes = []; for (var i = 0; i < n; i++) flakes.push(flake()); }
+      last = 0; raf = requestAnimationFrame(frame);
+    }
+    function stop(){ if (raf){ cancelAnimationFrame(raf); raf = 0; } if (canvas){ ctx.clearRect(0, 0, W, H); canvas.style.display = 'none'; } }
+    document.addEventListener('visibilitychange', function(){ if (document.hidden) stop(); else start(); });
+    btn.onclick = function(){
+      off = !off; localSet('snow-off', off ? '1' : ''); label();
+      $('menu-panel').classList.remove('open');
+      if (off) stop(); else start();
+    };
+    label();
+    start();
+  })();
 
   // ---------- Render ----------
   function render(){
