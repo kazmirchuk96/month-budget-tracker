@@ -393,7 +393,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v35 · OKX Card з Apple Pay</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v36 · налаштування відкриваються навіть при помилці</div>
 </div>
 
 <div id="app-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="app-modal-message" style="display:none; position:fixed; inset:0; background:rgba(10,9,6,0.62); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); z-index:210; align-items:center; justify-content:center; padding:var(--sp-4);">
@@ -1047,20 +1047,33 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   function openSettings(key){
     settingsTargetKey = key;
     var m = ensureMonth(key);
-    $('settings-month-label').textContent = '— ' + monthLabel(key);
-    $('set-budget').value = m.budgetUSD;
-    $('set-rate').value = m.rateUAH;
-    renderMandatoryList(m);
-    updateSettingsWarn(m);
-    renderMandatoryChangeLog(m);
-    $('nbu-rate-status').textContent = '';
-    $('set-sync-url').value = getWebAppUrl();
-    updateSyncStatusUI();
-    $('set-mono-token').value = monoToken();
-    updateMonoStatusUI();
-    updateOkxStatusUI();
+    // Кожен блок заповнюється окремо: якщо один упаде на чиїхось даних,
+    // вікно все одно відкриється, а помилку буде видно в ньому самому
+    // (раніше один виняток мовчки блокував відкриття налаштувань).
+    var errs = [];
+    var steps = [
+      function(){ $('settings-month-label').textContent = '— ' + monthLabel(key); },
+      function(){ $('set-budget').value = m.budgetUSD; $('set-rate').value = m.rateUAH; },
+      function(){ renderMandatoryList(m); },
+      function(){ updateSettingsWarn(m); },
+      function(){ renderMandatoryChangeLog(m); },
+      function(){ $('nbu-rate-status').textContent = ''; },
+      function(){ $('set-sync-url').value = getWebAppUrl(); updateSyncStatusUI(); },
+      function(){ $('set-mono-token').value = monoToken(); updateMonoStatusUI(); },
+      function(){ updateOkxStatusUI(); }
+    ];
+    steps.forEach(function(fn, i){
+      try { fn(); } catch(e){ errs.push('крок ' + (i + 1) + ': ' + (e && e.message ? e.message : e)); }
+    });
     var overlay = $('settings-overlay');
     openModal(overlay, {});
+    if (errs.length){
+      var w = $('settings-warn');
+      var box = document.createElement('div');
+      box.style.cssText = 'color:var(--danger); font-size:var(--fs-sm); margin:var(--sp-2) 0;';
+      box.textContent = 'Помилка відображення (' + errs.join('; ') + ')';
+      w.appendChild(box);
+    }
   }
   function renderMandatoryList(m){
     var wrap = $('mandatory-list');
