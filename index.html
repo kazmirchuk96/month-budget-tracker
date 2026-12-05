@@ -612,7 +612,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.8 · ще менше сніжинок</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.9 · без найдрібніших сніжинок</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -4024,7 +4024,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function flake(y){
-      var r = 0.8 + Math.random() * 2.2;
+      // Найдрібніші (<1.4px) прибрано — їх майже не видно (Ілля). Решта
+      // розподілу та сама, тож великих не стало більше.
+      var r = 1.4 + Math.random() * 1.6;
       return { x: Math.random() * W, y: y === undefined ? Math.random() * H : y, r: r,
         vy: 12 + r * 9 + Math.random() * 8, sway: 8 + Math.random() * 18, ph: Math.random() * 6.28,
         a: 0.18 + Math.random() * 0.35 };
@@ -4051,7 +4053,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       }
       canvas.style.display = '';
       resize();
-      var n = Math.round(Math.min(36, W * H / 16800)); // чотири рази по −10% на прохання Іллі
+      // Кількість — та сама, що й була, мінус прибрані дрібні (~27%).
+      var n = Math.round(Math.min(26, W * H / 23100));
       if (flakes.length !== n){ flakes = []; for (var i = 0; i < n; i++) flakes.push(flake()); }
       last = 0; raf = requestAnimationFrame(frame);
     }
