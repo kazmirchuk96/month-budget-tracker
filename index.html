@@ -160,7 +160,7 @@
 .stepper-pill:focus-within { border-color: var(--accent); }
 .pill-input::placeholder { font-size: var(--fs-md); font-weight: 400; color: var(--text-muted); opacity: 0.85; }
 .quick-actions-row { display: flex; align-items: flex-start; gap: var(--sp-2); margin-top: var(--sp-3); flex-wrap: wrap; }
-.note-input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: var(--bw) solid var(--border); background: var(--surface-3); color: var(--text-primary); font-size: var(--fs-sm); font-family: inherit; }
+.note-input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: var(--bw) solid var(--border); background: var(--surface-3); color: var(--text-primary); font-size: 16px; font-family: inherit; }
 .note-input:focus { outline: none; border-color: var(--focus); }
 .note-input::placeholder { color: var(--text-muted); }
 
@@ -266,7 +266,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .tx-name { font-size: var(--fs-sm); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-sub { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
 .tx-amt { flex-shrink: 0; display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-primary); }
-.tx-amt input { width: 84px; text-align: right; font: inherit; color: inherit; background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
+.tx-amt input { width: 88px; text-align: right; font: inherit; font-size: 16px; color: inherit; background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
 .tx-amt input:focus { outline: none; border-color: var(--accent); }
 .tx-amt .cur { color: var(--text-muted); min-width: 10px; }
 .tx-amt .plus { color: var(--accent-text); font-weight: 600; }
@@ -280,7 +280,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .okx-rev-row.is-off .okx-rev-name, .okx-rev-row.is-off input { text-decoration: line-through; opacity: 0.45; }
 .okx-rev-row .tx-btn { margin-left: var(--sp-1); }
 .okx-rev-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.okx-rev-row input { width: 96px; flex-shrink: 0; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
+.okx-rev-row input { width: 96px; flex-shrink: 0; text-align: right; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
 .okx-rev-cur { flex-shrink: 0; color: var(--text-muted); width: 14px; }
 .okx-rev-note { font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--sp-2); line-height: var(--lh-caption); }
 .mono-tx-amt { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-primary); }
@@ -425,7 +425,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .grp-s { font-size: var(--fs-xs); color: var(--text-muted); line-height: var(--lh-caption); }
 .grp-in2 { display: flex; gap: var(--sp-2); align-items: center; }
 .grp-in2 .settings-input { flex: 1; min-width: 0; }
-.grp .settings-input { width: 100%; height: 44px; font-size: var(--fs-md); background: var(--surface-0); }
+/* Не менше 16px у ВСІХ полях: інакше iOS при фокусі сам збільшує сторінку,
+   панель з'їжджає вбік і «Зберегти» обрізається (запис Іллі). */
+.grp .settings-input { width: 100%; height: 44px; font-size: 16px; background: var(--surface-0); }
 /* Обов'язковий платіж: назва й сума в ОДНОМУ рядку. */
 .mandatory-row { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-2) 6px var(--sp-3); margin: 0; }
 .grp .mandatory-row .settings-input { height: 40px; border-color: transparent; background: transparent; padding: 0 var(--sp-1); }
@@ -599,7 +601,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.2 · зміни більше не відкочуються старою вкладкою</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.3 · поля не збільшують сторінку на iPhone</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
