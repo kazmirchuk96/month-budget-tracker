@@ -234,6 +234,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .tx-amt input { width: 84px; text-align: right; font: inherit; color: inherit; background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 0 8px; height: 40px; }
 .tx-amt input:focus { outline: none; border-color: var(--accent); }
 .tx-amt .cur { color: var(--text-muted); min-width: 10px; }
+.tx-amt .plus { color: var(--accent-text); font-weight: 600; }
 .tx-btn { flex-shrink: 0; width: var(--tap); height: var(--tap); border: none; border-radius: var(--r-md); background: var(--surface-2); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .tx-btn svg { width: 18px; height: 18px; }
 .mono-tx-row { display: flex; gap: var(--sp-2); font-size: var(--fs-xs); padding: 6px 0; border-bottom: var(--bw) solid var(--border); color: var(--text-secondary); }
@@ -426,7 +427,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v40 · Mono за минулі дні кнопкою</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v41 · Mono рахує всі операції, суму й операцію можна правити</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1471,15 +1472,61 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     return body;
   }
+  // Рахується ВСЕ (v41, рішення Іллі: «враховувати все, а я вже вручну
+  // поправлю»): списання — витрата, будь-яке надходження (повернення, вхідний
+  // переказ) — з протилежним знаком, зменшує витрату дня. Зайве Ілля прибирає
+  // ✕ у списку операцій. MONO_TRANSFER_MCC більше не фільтрує.
   function monoClassify(tx){
-    var mcc = Number(tx.mcc), omcc = Number(tx.originalMcc);
     var amt = Number(tx.amount) / 100; // копійки → гривні; витрата від'ємна
-    if (MONO_TRANSFER_MCC.indexOf(mcc) !== -1 || MONO_TRANSFER_MCC.indexOf(omcc) !== -1){
-      return { counted: false, value: 0, reason: amt < 0 ? 'переказ' : 'надходження' };
-    }
-    // Не переказ і зі знаком "+" — повернення за покупку: зменшує витрату дня.
     return { counted: true, value: Math.round(-amt * 100) / 100, refund: amt > 0 };
   }
+  // Операції дня з урахуванням ручних правок (monoEdits: {id: {amt}|{removed}}).
+  // Правки живуть у дні окремо від виписки, тож оновлення виписки їх не
+  // перезаписує. Рядок: raw — сума з виписки (витрата від'ємна), cls — чи
+  // рахується за правилом, amt/counted/removed — підсумкові.
+  function monoFinalizeRows(rows, edits){
+    edits = edits || {};
+    var sum = 0, any = false;
+    rows.forEach(function(r){
+      var raw = r.raw !== undefined ? r.raw : r.amt;
+      r.raw = raw;
+      var ed = r.id ? edits[r.id] : null;
+      r.amt = ed && ed.amt != null ? ed.amt : raw;
+      r.edited = !!(ed && ed.amt != null);
+      r.removed = !!(ed && ed.removed);
+      var cls = r.cls !== undefined ? r.cls : r.counted;
+      r.cls = cls;
+      r.counted = cls && !r.removed;
+      r.reason = r.removed ? 'прибрано' : (r.baseReason || '');
+      if (r.counted){ sum += -r.amt; any = true; }
+    });
+    return { sum: Math.round(sum * 100) / 100, any: any };
+  }
+  // Після ручної правки операції — перерахувати Mono дня зі збережених рядків.
+  function monoRecomputeDay(key, d){
+    var m = ensureMonth(key);
+    var e = m.days[d]; if (!e || !e.monoTx) return;
+    var fin = monoFinalizeRows(e.monoTx, e.monoEdits);
+    var patch = { monoAuto: fin.any ? fin.sum : null, monoTx: e.monoTx };
+    if (!dayParts(m, d).monoManual) patch.mono = fin.any ? fin.sum : null;
+    setDayParts(key, d, patch);
+  }
+  function editMonoTx(key, d){ return function(r, v){
+    var e = ensureMonth(key).days[d]; if (!e) return;
+    var ed = e.monoEdits || (e.monoEdits = {});
+    var cur = ed[r.id] || {};
+    cur.amt = (r.raw > 0 ? 1 : -1) * v;
+    ed[r.id] = cur;
+    monoRecomputeDay(key, d); render();
+  }; }
+  function toggleMonoTx(key, d){ return function(r){
+    var e = ensureMonth(key).days[d]; if (!e) return;
+    var ed = e.monoEdits || (e.monoEdits = {});
+    var cur = ed[r.id] || {};
+    cur.removed = !r.removed;
+    ed[r.id] = cur;
+    monoRecomputeDay(key, d); render();
+  }; }
   // Застосовує виписку до днів у вікні [fromTs, toTs]. Чіпає лише "нові" дні:
   // старі, введені однією сумою до появи Mono, і дні, де Mono виправили
   // вручну, лишаються як є (оновлюється тільки довідковий список операцій).
@@ -1510,17 +1557,17 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var allowed = opts.only ? (key + ':' + d) in opts.only : (!opts.auto || isToday || hadTx);
       if (!parts.legacy && allowed){
         if (list.length || hadTx){
-          var sum = 0, rows = [];
+          var rows = [];
           list.sort(function(a, b){ return a.time - b.time; }).forEach(function(tx){
             var c = monoClassify(tx);
-            if (c.counted) sum += c.value;
-            rows.push({ t: tx.time, desc: String(tx.description || '').slice(0, 60), amt: Number(tx.amount) / 100, counted: c.counted, reason: c.reason || (c.refund ? 'повернення' : '') });
+            rows.push({ id: tx.id, t: tx.time, desc: String(tx.description || '').slice(0, 60), raw: Number(tx.amount) / 100, cls: c.counted, baseReason: c.reason || '' });
           });
-          sum = Math.round(sum * 100) / 100;
-          var patch = { monoAuto: list.length ? sum : null, monoTx: rows };
+          var fin = monoFinalizeRows(rows, e && e.monoEdits);
+          var sum = fin.sum;
+          var patch = { monoAuto: fin.any ? sum : null, monoTx: rows };
           // Немає жодної врахованої операції — Mono лишаємо порожнім, а не 0:
           // інакше день виглядав би "заповненим" і зник би зі списку пропущених.
-          var hasCounted = rows.some(function(r){ return r.counted; });
+          var hasCounted = fin.any;
           if (!parts.monoManual) patch.mono = hasCounted ? sum : null;
           var before = JSON.stringify(e || {});
           setDayParts(key, d, patch, { noSave: true });
@@ -2112,13 +2159,16 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var name = document.createElement('div'); name.className = 'tx-name'; name.textContent = r.desc;
     var sub = document.createElement('div'); sub.className = 'tx-sub';
     var subParts = r.shot ? [] : [pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())];
-    if (r.amt > 0 && !r.removed) subParts.push('повернення');
+    if (r.amt > 0 && !r.removed) subParts.push('надходження');
+    if (r.edited) subParts.push('змінено, у виписці ' + fmtMoneyExact(Math.abs(r.raw)));
     if (r.reason) subParts.push(r.reason + (r.counted || r.removed || /не врахован/.test(r.reason) ? '' : ', не враховано'));
     sub.textContent = subParts.join(' · ');
     main.appendChild(name); if (subParts.length) main.appendChild(sub);
     it.appendChild(main);
     var amt = document.createElement('div'); amt.className = 'tx-amt';
-    var orig = cfg.onEditTx && r.k ? cfg.txOriginal(r) : null;
+    // OKX — будь-який запис; Mono — витрати й повернення (вхідні перекази — ні).
+    var editable = r.k ? true : !!(r.id && (r.counted || r.removed));
+    var orig = cfg.onEditTx && editable ? cfg.txOriginal(r) : null;
     if (orig && !r.removed){
       var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.enterKeyHint = 'done';
       inp.value = Math.abs(orig.value).toFixed(2).replace('.', ',');
@@ -2134,13 +2184,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       };
       var cur = document.createElement('span'); cur.className = 'cur';
       cur.textContent = orig.cur === 'UAH' ? '₴' : (orig.cur === 'EUR' ? '€' : '$');
+      // Надходження (повернення, вхідний переказ) — з «+», витрата — без знака.
+      if (r.amt > 0){ var plus = document.createElement('span'); plus.className = 'plus'; plus.textContent = '+'; amt.appendChild(plus); }
       amt.appendChild(inp); amt.appendChild(cur);
     } else {
       // Витрата — без знака (це й так список витрат), повернення — з «+».
       amt.textContent = (r.amt > 0 ? '+' : '') + fmtMoneyExact(Math.abs(r.amt));
     }
     it.appendChild(amt);
-    if (cfg.onRemoveTx && r.k){
+    if (cfg.onRemoveTx && editable){
       var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-btn';
       x.innerHTML = r.removed ? ICON_UNDO : ICON_X;
       x.setAttribute('aria-label', r.removed ? 'Повернути операцію' : 'Прибрати операцію');
@@ -2198,10 +2250,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     if (tx.length && !p.legacy){
       var listId = cfg.key + ':' + cfg.d + ':' + f;
-      var skippedN = tx.length - counted;
+      var removedN = tx.filter(function(r){ return r.removed; }).length;
+      var skippedN = tx.length - counted - removedN;
       var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tx-toggle';
       toggle.innerHTML = '<span></span>' + ICON_CHEV;
-      toggle.firstChild.textContent = counted + ' ' + pluralizeOps(counted) + (skippedN ? ' · ще ' + skippedN + ' не враховано' : '');
+      toggle.firstChild.textContent = counted + ' ' + pluralizeOps(counted) + (removedN ? ' · ' + removedN + ' прибрано' : '') + (skippedN ? ' · ' + skippedN + ' не враховано' : '');
       var list = document.createElement('div'); list.className = 'mono-tx';
       var setOpen = function(open){
         list.style.display = open ? 'block' : 'none';
@@ -2259,6 +2312,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'mono', label: 'Mono',
       connected: !!monoToken(), pillAction: monoToken() && !parts.legacy && isPastDay(key, d) ? monoPullButton : null, connectHint: 'автозаповнення: підключи Монобанк у Налаштуваннях',
       legacyHint: 'день внесено однією сумою раніше — вона в «Інші»',
+      onRemoveTx: toggleMonoTx(key, d), onEditTx: editMonoTx(key, d),
+      txOriginal: function(r){ return { value: r.amt, cur: 'UAH' }; },
       onChange: function(v){ mono = v; updateDelta(); } }));
     block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'okx', label: 'OKX',
       connected: true, connectHint: '',
