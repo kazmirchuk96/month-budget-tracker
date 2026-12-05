@@ -2,7 +2,9 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- maximum-scale=1: на iOS вимикає автозбільшення сторінки при фокусі на полі
+     (Ілля: «айфон приближує»); збільшення двома пальцями iOS усе одно дозволяє. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Бюджет — трекер витрат</title>
 <meta name="theme-color" content="#0F0E0A">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -610,7 +612,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.5 · ще менше сніжинок</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v45.6 · без автозбільшення полів на iPhone</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
