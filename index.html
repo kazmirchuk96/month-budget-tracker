@@ -427,7 +427,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v41 · Mono рахує всі операції, суму й операцію можна правити</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v41.1 · Mono автоматично лише за сьогодні</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1530,9 +1530,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // Застосовує виписку до днів у вікні [fromTs, toTs]. Чіпає лише "нові" дні:
   // старі, введені однією сумою до появи Mono, і дні, де Mono виправили
   // вручну, лишаються як є (оновлюється тільки довідковий список операцій).
-  // opts.auto — фонове оновлення: заповнює лише СЬОГОДНІ (і оновлює дні, які
-  // Mono вже заповнив раніше). Минулі дні — тільки на явний запит людини
-  // (Ілля: там могли вносити вручну, і витрати задвоїлись би).
+  // opts.auto — фонове оновлення: заповнює ЛИШЕ СЬОГОДНІ. Минулі дні — тільки
+  // на явний запит людини (Ілля: там могли вносити вручну, витрати задвоїлись
+  // би; будь-яка автоматична зміна минулого дня — помилка).
   // opts.only — {день: true}: явний запит лише за ці дні.
   function applyMonoStatement(txs, fromTs, toTs, opts){
     opts = opts || {};
@@ -1554,7 +1554,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var e = m.days[d];
       var hadTx = !!(e && e.monoTx && e.monoTx.length);
       var isToday = key === TODAY_KEY && d === TODAY_DAY;
-      var allowed = opts.only ? (key + ':' + d) in opts.only : (!opts.auto || isToday || hadTx);
+      // Фонове оновлення — СУВОРО лише сьогодні. Минулі дні (навіть ті, що Mono
+      // вже заповнював) змінюються тільки на явний запит людини: Ілля прямо
+      // заборонив будь-які автоматичні зміни минулих днів.
+      var allowed = opts.only ? (key + ':' + d) in opts.only : (!opts.auto || isToday);
       if (!parts.legacy && allowed){
         if (list.length || hadTx){
           var rows = [];
