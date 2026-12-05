@@ -354,6 +354,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .seg button[aria-selected="true"] { background: var(--surface-3); color: var(--text-primary); font-weight: 600; }
 .chart-sum { font-size: var(--fs-sm); color: var(--text-secondary); margin: 0 0 var(--sp-2); min-height: 1.3em; }
 .hero-next { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); color: var(--text-secondary); }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); max-width: calc(100% - 32px); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-3); color: var(--text-primary); font-size: var(--fs-sm); box-shadow: 0 6px 24px rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 400; text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.hero-next-sub { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
 .hero-next b { font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .dashboard-line { font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--lh-caption); display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1); }
 .method-hint { width: var(--tap); height: var(--tap); border-radius: 50%; border: var(--bw) solid var(--border-strong); background: transparent; color: var(--text-muted); font-family: inherit; font-size: var(--fs-xs); line-height: 1; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -612,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v46 · порожній минулий день не забирає бюджет</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v47 · виправлення після тестування (прогноз, суми, імпорт, налаштування)</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -656,6 +659,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
           <button id="add-mandatory" type="button" class="icon-btn" title="Додати платіж" aria-label="Додати обов'язковий платіж"><span data-icon="plus"></span></button>
         </div>
       </div>
+      <div id="mandatory-warn" class="grp-foot"></div>
       <div class="grp-foot">Віднімаються з бюджету одразу й не вводяться як денна витрата.</div>
       <div id="mandatory-changelog"></div>
 
@@ -776,6 +780,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // й лишав порожній рядок. Успішний sync і той, що ще жодного разу не
   // відбувся, виглядали однаково, як тільки бейдж очищувався.
   function recordLastSync(){
+    syncFailed = false;
     localSet('last-sync-at', new Date().toISOString());
     updateSyncStatusUI();
   }
@@ -788,6 +793,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
     return sameDay ? ('сьогодні, ' + hh + ':' + mm) : (pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + ', ' + hh + ':' + mm);
   }
+  function isValidSyncUrl(u){
+    try { var x = new URL(u); return x.protocol === 'https:' && !!x.hostname && !/\s/.test(u); } catch(e){ return false; }
+  }
+  var syncFailed = false; // остання спроба синхронізації не дістала Таблицю
   function updateSyncStatusUI(){
     var url = getWebAppUrl();
     var text = url ? 'Синхронізація: увімкнена (Google Таблиця)' : 'Синхронізація: вимкнена (лише цей браузер)';
@@ -796,9 +805,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       text += lastSync ? (' · останній раз ' + fmtLastSync(lastSync)) : ' · ще не синхронізовано';
     }
     var el1 = document.getElementById('sync-status');
-    if (el1) el1.textContent = url ? ('синхронізовано ' + (localGet('last-sync-at') ? fmtLastSync(localGet('last-sync-at')) : '—')) : 'синхронізація вимкнена';
+    var last = localGet('last-sync-at');
+    if (el1) el1.textContent = !url ? 'синхронізація вимкнена'
+      : (syncFailed ? 'не вдалося синхронізувати — перевір адресу й інтернет'
+      : (last ? 'синхронізовано ' + fmtLastSync(last) : 'ще не синхронізовано'));
     var el2 = document.getElementById('set-sync-status');
-    if (el2) el2.textContent = url ? ('увімкнена · ' + (localGet('last-sync-at') ? 'остання ' + fmtLastSync(localGet('last-sync-at')) : 'ще не синхронізовано')) : 'вимкнена — дані лише в цьому браузері';
+    if (el2) el2.textContent = !url ? 'вимкнена — дані лише в цьому браузері'
+      : (syncFailed ? 'не вдалося з\'єднатися з Таблицею' + (last ? ' · остання вдала ' + fmtLastSync(last) : '')
+      : 'увімкнена · ' + (last ? 'остання ' + fmtLastSync(last) : 'ще не синхронізовано'));
   }
   function setSyncBadge(text, isWarning){
     var el = document.getElementById('sync-badge');
@@ -936,7 +950,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     editedDuringSync = {};
     var remote = await remoteFetchAll(url);
     syncInFlight = false;
-    if (!remote){ setSyncBadge('офлайн'); return; }
+    if (!remote){ syncFailed = true; setSyncBadge('не синхронізовано', true); updateSyncStatusUI(); return; }
+    syncFailed = false;
     recordLastSync(); // успішний pull — теж підтверджений контакт із хмарою
     var changed = false;
     var conflictDetected = false;
@@ -1174,6 +1189,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }, 50);
   }
   function closeModal(overlay){
+    // _onDismiss — закриття без явної відповіді (Escape, тап поза вікном,
+    // «Скасувати»). Раніше в такому разі кнопка лишалась із чужим текстом:
+    // після скасованого «Скинути місяць» звичайне повідомлення мало червону
+    // кнопку «Скинути».
+    var dismiss = overlay._onDismiss; overlay._onDismiss = null;
+    if (dismiss) setTimeout(dismiss, 0);
     if (document.activeElement && overlay.contains(document.activeElement)) document.activeElement.blur();
     overlay.style.display = 'none';
     var idx = -1;
@@ -1186,28 +1207,55 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (parent) document.addEventListener('keydown', parent.onKeydown, true);
     if (entry.restoreTo && typeof entry.restoreTo.focus === 'function' && document.contains(entry.restoreTo)) entry.restoreTo.focus();
   }
+  // Вікно щоразу налаштовується з нуля: текст і стиль кнопки не можуть
+  // «протекти» з попереднього вікна.
+  function setupAppModal(message, okText, danger, showCancel){
+    var overlay = document.getElementById('app-modal-overlay');
+    document.getElementById('app-modal-message').textContent = message;
+    var okBtn = document.getElementById('app-modal-ok');
+    var cancelBtn = document.getElementById('app-modal-cancel');
+    okBtn.textContent = okText || 'OK';
+    okBtn.classList.toggle('btn-danger', !!danger);
+    cancelBtn.style.display = showCancel ? '' : 'none';
+    return { overlay: overlay, okBtn: okBtn, cancelBtn: cancelBtn };
+  }
+  // opts: okText, danger, cancelText, onCancel (і Escape, і тап поза вікном).
   function confirmModal(message, onConfirm, opts){
     opts = opts || {};
-    var overlay = document.getElementById('app-modal-overlay');
-    document.getElementById('app-modal-message').textContent = message;
-    var okBtn = document.getElementById('app-modal-ok');
-    var cancelBtn = document.getElementById('app-modal-cancel');
-    okBtn.textContent = opts.okText || 'OK';
-    okBtn.classList.toggle('btn-danger', !!opts.danger);
-    function cleanup(){ okBtn.onclick = null; cancelBtn.onclick = null; okBtn.textContent = 'OK'; okBtn.classList.remove('btn-danger'); }
-    okBtn.onclick = function(){ cleanup(); closeModal(overlay); onConfirm(); };
-    cancelBtn.onclick = function(){ cleanup(); closeModal(overlay); };
-    openModal(overlay, { focusEl: cancelBtn });
+    var ui = setupAppModal(message, opts.okText, opts.danger, true);
+    ui.cancelBtn.textContent = opts.cancelText || 'Скасувати';
+    ui.overlay._onDismiss = function(){ if (opts.onCancel) opts.onCancel(); };
+    ui.okBtn.onclick = function(){ ui.overlay._onDismiss = null; closeModal(ui.overlay); onConfirm(); };
+    ui.cancelBtn.onclick = function(){ closeModal(ui.overlay); };
+    openModal(ui.overlay, { focusEl: ui.cancelBtn });
   }
-  function alertModal(message){
-    var overlay = document.getElementById('app-modal-overlay');
-    document.getElementById('app-modal-message').textContent = message;
-    var okBtn = document.getElementById('app-modal-ok');
-    var cancelBtn = document.getElementById('app-modal-cancel');
-    cancelBtn.style.display = 'none';
-    function cleanup(){ okBtn.onclick = null; cancelBtn.style.display = ''; }
-    okBtn.onclick = function(){ cleanup(); closeModal(overlay); };
-    openModal(overlay, { focusEl: okBtn });
+  function alertModal(message, onClose){
+    var ui = setupAppModal(message, 'OK', false, false);
+    ui.overlay._onDismiss = function(){ if (onClose) onClose(); };
+    ui.okBtn.onclick = function(){ closeModal(ui.overlay); };
+    ui.cancelBtn.onclick = null;
+    openModal(ui.overlay, { focusEl: ui.okBtn });
+  }
+  // Коротке повідомлення внизу екрана — для дій, які нічого не роблять, але
+  // мають пояснити чому (тап по майбутньому дню, ± на порожньому полі).
+  function toast(msg){
+    var t = document.getElementById('toast');
+    if (!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+  // Зайвий нуль («5000» → «50000») раніше зберігався мовчки й ламав ліміти та
+  // прогноз. Велику суму за день не забороняємо (буває велика покупка), лише
+  // перепитуємо. Поріг — 3 денні плани, але не менше ₴10 000.
+  function bigAmountMessage(key, v){
+    if (v === null || v === undefined) return null;
+    var m = ensureMonth(key), p = parseMonthKey(key);
+    var base = budgetInfo(m).discretionaryUAH / daysInMonth(p.y, p.m);
+    if (Math.abs(v) < Math.max(10000, base > 0 ? base * 3 : 0)) return null;
+    var days = base > 0 ? Math.floor(Math.abs(v) / base) : 0;
+    return fmtMoneyExact(v) + ' за один день' + (days >= 2 ? ' — це звичайний план на ' + days + ' ' + pluralizeDays(days) : '') + '. Сума правильна?';
   }
   document.getElementById('app-modal-overlay').addEventListener('click', function(e){ if (e.target === this) closeModal(this); });
 
@@ -1300,6 +1348,45 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'дні';
     return 'днів';
   }
+  function importProblem(data){
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return 'це не резервна копія трекера.';
+    var months = data.months;
+    if (months === undefined && !data.lastSettings) return 'у ньому немає жодного місяця.';
+    if (months !== undefined && (!months || typeof months !== 'object' || Array.isArray(months))) return 'розділ з місяцями пошкоджений.';
+    var keys = Object.keys(months || {});
+    if (!keys.length && !data.lastSettings) return 'у ньому немає жодного місяця.';
+    var num = function(v){ return typeof v === 'number' ? isFinite(v) : (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v))); };
+    for (var i = 0; i < keys.length; i++){
+      var k = keys[i], mo = months[k];
+      var where = 'місяць ' + k + ': ';
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)) return 'незрозумілий місяць «' + k + '».';
+      if (!mo || typeof mo !== 'object') return where + 'немає даних.';
+      if (!num(mo.budgetUSD) || Number(mo.budgetUSD) <= 0) return where + 'бюджет не є додатним числом.';
+      if (!num(mo.rateUAH) || Number(mo.rateUAH) <= 0) return where + 'курс не є додатним числом.';
+      if (mo.mandatory !== undefined){
+        if (!Array.isArray(mo.mandatory)) return where + 'обов\'язкові платежі пошкоджені.';
+        for (var j = 0; j < mo.mandatory.length; j++){
+          var it = mo.mandatory[j];
+          if (!it || typeof it !== 'object' || !num(it.amountUAH)) return where + 'сума обов\'язкового платежу не є числом.';
+        }
+      }
+      if (mo.days !== undefined){
+        if (!mo.days || typeof mo.days !== 'object' || Array.isArray(mo.days)) return where + 'дні пошкоджені.';
+        var dk = Object.keys(mo.days);
+        for (var q = 0; q < dk.length; q++){
+          var dd = mo.days[dk[q]];
+          if (!/^([1-9]|[12]\d|3[01])$/.test(dk[q])) return where + 'незрозумілий день «' + dk[q] + '».';
+          if (!dd || typeof dd !== 'object') return where + 'день ' + dk[q] + ' пошкоджений.';
+          var fields = ['actual', 'mono', 'okx', 'other'];
+          for (var f = 0; f < fields.length; f++){
+            var v = dd[fields[f]];
+            if (v !== undefined && v !== null && v !== '' && !num(v)) return where + 'сума за ' + dk[q] + '-е число пошкоджена.';
+          }
+        }
+      }
+    }
+    return null;
+  }
   $('import-file-input').addEventListener('change', function(e){
     var file = e.target.files[0];
     if (!file) return;
@@ -1312,6 +1399,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         alertModal('Не вдалося прочитати файл: файл пошкоджений або має інший формат.');
         return;
       }
+      // Перевіряємо вміст ДО заміни: раніше файл із правильною формою, але
+      // сміттям усередині, приймався — і весь екран ставав «₴NaN» (а з
+      // синхронізацією сміття йшло ще й у Таблицю).
+      var problem = importProblem(data);
+      if (problem){ alertModal('Цей файл не можна відновити: ' + problem + ' Поточні дані не змінено.'); return; }
       var monthKeys = data.months ? Object.keys(data.months) : [];
       function applyImport(){
         if (data.lastSettings) saveLastSettings(data.lastSettings);
@@ -1495,12 +1587,31 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var m = ensureMonth(settingsTargetKey);
     var label = $('new-mandatory-label').value.trim();
     var amount = parseFloat($('new-mandatory-amount').value) || 0;
-    if (!label) { $('new-mandatory-label').focus(); return; }
+    // Раніше «+» без назви мовчки нічого не робив, а без суми додавав платіж ₴0.
+    if (!label){ mandatoryWarn('Введіть назву платежу.'); $('new-mandatory-label').focus(); return; }
+    if (!(amount > 0)){ mandatoryWarn('Введіть суму платежу «' + label + '».'); $('new-mandatory-amount').focus(); return; }
+    mandatoryWarn('');
     m.mandatory.push({ id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label: label, amountUAH: amount });
     $('new-mandatory-label').value = ''; $('new-mandatory-amount').value = '';
     renderMandatoryList(m);
     updateSettingsWarn(m);
   };
+  function mandatoryWarn(text){
+    var el = $('mandatory-warn');
+    el.innerHTML = text ? '<div class="warn-text">' + icon('warn', 13) + '<span></span></div>' : '';
+    if (text) el.querySelector('span').textContent = text;
+  }
+  // Платіж без назви чи з порожньою/нульовою сумою раніше зберігався: назва
+  // зникала, а порожня сума тихо ставала ₴0. Повертає поле з проблемою.
+  function invalidMandatoryField(){
+    var rows = $('mandatory-list').querySelectorAll('.mandatory-row');
+    for (var i = 0; i < rows.length; i++){
+      var ins = rows[i].querySelectorAll('input');
+      if (!ins[0].value.trim()){ mandatoryWarn('У платежу немає назви — впишіть її або видаліть платіж.'); return ins[0]; }
+      if (!(parseFloat(ins[1].value) > 0)){ mandatoryWarn('Вкажіть суму платежу «' + ins[0].value.trim() + '» або видаліть його.'); return ins[1]; }
+    }
+    return null;
+  }
   $('settings-cancel').onclick = function(){ closeModal($('settings-overlay')); MONTHS[settingsTargetKey] = loadMonth(settingsTargetKey) || MONTHS[settingsTargetKey]; render(); };
   $('settings-save').onclick = function(){
     var m = ensureMonth(settingsTargetKey);
@@ -1512,9 +1623,21 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var pendAmount = $('new-mandatory-amount').value.trim();
     if (pendLabel){
       $('add-mandatory').click();
+      if ($('new-mandatory-label').value.trim()) return; // не додався — причину вже показано
     } else if (pendAmount && parseFloat(pendAmount)){
-      $('settings-warn').innerHTML = '<div class="warn-text">' + icon('warn', 13) + '<span>Введіть назву нового платежу або очистіть суму.</span></div>';
+      mandatoryWarn('Введіть назву нового платежу або очистіть суму.');
       $('new-mandatory-label').focus();
+      return;
+    }
+    var badField = invalidMandatoryField();
+    if (badField){ badField.focus(); return; }
+    mandatoryWarn('');
+    // 11: у поле адреси синхронізації раніше можна було вписати будь-що —
+    // і статуси суперечили один одному («офлайн» / «синхронізовано —»).
+    var urlRaw = ($('set-sync-url').value || '').trim();
+    if (urlRaw && !isValidSyncUrl(urlRaw)){
+      $('set-sync-status').innerHTML = '<span style="color:' + C_DANGER + '">це не схоже на адресу — потрібне посилання https://script.google.com/…/exec</span>';
+      $('set-sync-url').focus();
       return;
     }
     var budgetVal = parseFloat($('set-budget').value);
@@ -1547,6 +1670,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var newUrl = ($('set-sync-url').value || '').trim();
     var urlChanged = newUrl !== getWebAppUrl();
     setWebAppUrl(newUrl);
+    if (urlChanged){ syncFailed = false; setSyncBadge(''); }
     updateSyncStatusUI();
     closeModal($('settings-overlay'));
     render();
@@ -1595,28 +1719,49 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
   // ---------- Степер ----------
   // ---- Розбір суми з поля ----
-  // Колись поле приймало вираз "120+350" (калькулятор) — його прибрано, тож
-  // поля ще й вирізають "+" після normalizeExpr. Функції лишились спільними:
-  // вони ж чистять кому/крапку й мінус.
-  function normalizeExpr(raw){
-    var s = String(raw).replace(/,/g, '.').replace(/[^0-9+.\-]/g, '').replace(/\++/g, '+');
-    return s.split('+').map(function(t){
-      var neg = t.charAt(0) === '-';
-      var body = t.replace(/-/g, '');
-      var i = body.indexOf('.'); // одна крапка в числі
-      if (i !== -1) body = body.slice(0, i + 1) + body.slice(i + 1).replace(/\./g, '');
-      return (neg ? '-' : '') + body;
-    }).join('+');
+  // parseAmount — єдиний розбір числа з полів сум. Приймає те, що реально
+  // вставляють з банків і нотаток: "1 234,56", "1.234,56", "1,234.56",
+  // "₴450", "-50". Коли є і крапка, і кома — остання з них відділяє копійки,
+  // решта — розряди. Кілька однакових знаків із групами по 3 цифри
+  // ("1.234.567") — теж розряди. Вставлене "120+350" — сума доданків
+  // (раніше плюс вирізався й виходило 120350). null — у полі немає числа.
+  function parseAmount(raw){
+    var str = String(raw === null || raw === undefined ? '' : raw).replace(/[\s\u00a0\u202f]/g, '');
+    if (/\d[.,]?\+-?[\d.,]/.test(str)){
+      var sum = 0, any = false;
+      str.split('+').forEach(function(t){ var n = parseAmount(t); if (n !== null){ sum += n; any = true; } });
+      return any ? Math.round(sum * 100) / 100 : null;
+    }
+    str = str.replace(/[^0-9.,\-]/g, '');
+    var neg = str.charAt(0) === '-';
+    str = str.replace(/-/g, '').replace(/[.,]+$/, '');
+    if (!/\d/.test(str)) return null;
+    var lastDot = str.lastIndexOf('.'), lastCom = str.lastIndexOf(',');
+    var dec = -1;
+    if (lastDot !== -1 && lastCom !== -1) dec = Math.max(lastDot, lastCom);
+    else if (lastDot !== -1 || lastCom !== -1){
+      var ch = lastDot !== -1 ? '.' : ',';
+      var groups = str.split(ch);
+      var thousands = groups.length > 2 && groups.slice(1).every(function(g){ return g.length === 3; });
+      dec = thousands ? -1 : str.indexOf(ch);
+    }
+    var intPart = (dec === -1 ? str : str.slice(0, dec)).replace(/[.,]/g, '');
+    var frac = dec === -1 ? '' : str.slice(dec + 1).replace(/[.,]/g, '');
+    var n = parseFloat((intPart || '0') + (frac ? '.' + frac : ''));
+    if (isNaN(n)) return null;
+    n = Math.round(n * 100) / 100;
+    return neg ? -n : n;
   }
-  // Сума доданків; порожні й недописані ("350+") ігноруються. null — коли в
-  // полі немає жодного числа (тоді витрата дня вважається незаповненою).
-  function evalExpr(raw){
-    var sum = 0, any = false;
-    String(raw).split('+').forEach(function(t){
-      var n = parseFloat(t);
-      if (!isNaN(n)){ sum += n; any = true; }
-    });
-    return any ? Math.round(sum * 100) / 100 : null;
+  // Що лишати в полі під час набору: лише цифри, кома/крапка й мінус на
+  // початку. Складні випадки (вставлене "1.234,56", "120+350", пробіли)
+  // одразу замінюються розібраним числом, щоб людина бачила, що збережеться.
+  function cleanAmountText(raw){
+    var str = String(raw);
+    var simple = /^-?\d*[.,]?\d*$/.test(str);
+    if (simple) return str;
+    var v = parseAmount(str);
+    if (v === null) return str.charAt(0) === '-' && !/\d/.test(str) ? '-' : '';
+    return (v % 1 ? v.toFixed(2) : String(v)).replace('.', ',');
   }
   function fmtMoneyExact(n){
     // Підсумок виразу показуємо з копійками, якщо вони є: fmtUAH округляє до
@@ -1647,7 +1792,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     outer.appendChild(row1);
 
 
-    function total(){ return evalExpr(input.value); }
+    function total(){ return parseAmount(input.value); }
     function refreshExtras(){
       var cur = total();
       var negative = cur !== null && cur < 0;
@@ -1663,7 +1808,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     // (onCommit → render()) ДО кліку, і знак не змінився б.
     var keepEditing = false;
     input.oninput = function(){
-      var raw = input.value, norm = normalizeExpr(raw).replace(/\+/g, '');
+      var raw = input.value, norm = cleanAmountText(raw);
       if (norm !== raw){
         var pos = input.selectionStart;
         input.value = norm;
@@ -1686,7 +1831,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     signBtn.textContent = '±';
     signBtn.addEventListener('pointerdown', function(){ keepEditing = true; });
     signBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });
-    signBtn.onclick = function(){ keepEditing = false; var cur = total() || 0; commit(-cur); };
+    signBtn.onclick = function(){
+      keepEditing = false; var cur = total() || 0;
+      if (!cur){ toast('Спершу введи суму, потім тапни ± — вона стане від\'ємною (повернення)'); input.focus(); return; }
+      commit(-cur);
+    };
 
     row2.appendChild(signBtn);
     // "Готово" — на iOS у числовій клавіатурі немає Return, тож без явної кнопки
@@ -2375,7 +2524,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
       inp.value = Math.abs(e.it.value).toFixed(2).replace('.', ',');
       inp.oninput = function(){
-        var v = evalExpr(normalizeExpr(inp.value.replace(/-/g, '')));
+        var v = parseAmount(inp.value.replace(/-/g, ''));
         e.edited = v;
       };
       var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-btn'; x.innerHTML = ICON_X;
@@ -2393,16 +2542,19 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (note){ var nt = document.createElement('div'); nt.className = 'okx-rev-note'; nt.textContent = note; box.appendChild(nt); }
     refresh();
     okBtn.classList.remove('btn-danger');
-    function cleanup(){ okBtn.onclick = null; cancelBtn.onclick = null; okBtn.textContent = 'OK'; }
-    okBtn.onclick = function(){ cleanup(); closeModal(overlay); onSave(entries); };
-    cancelBtn.onclick = function(){ cleanup(); closeModal(overlay); };
+    cancelBtn.style.display = ''; cancelBtn.textContent = 'Скасувати';
+    overlay._onDismiss = null;
+    okBtn.onclick = function(){ closeModal(overlay); onSave(entries); };
+    cancelBtn.onclick = function(){ closeModal(overlay); };
     openModal(overlay, { focusEl: cancelBtn });
   }
   async function importOkxShots(files){
+    var stage = 'load';
     try {
       setOkxShotBusy('завантажую…');
       var T = await loadTesseract();
       var worker = await T.createWorker('eng');
+      stage = 'read';
       var items = [], skipped = 0;
       try {
         for (var f = 0; f < files.length; f++){
@@ -2455,7 +2607,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       });
     } catch(e){
       setOkxShotBusy('');
-      alertModal('Не вдалося розпізнати скрін (' + (e && e.message ? e.message : e) + '). Для першого запуску потрібен інтернет — завантажується модуль розпізнавання.');
+      // Дві різні причини — дві різні поради. Технічний текст помилки
+      // (англійською) людині нічого не каже, тож його не показуємо.
+      alertModal(stage === 'read'
+        ? 'Не вдалося прочитати це зображення. Спробуй інший скрін — звичайний знімок екрана розділу Pay → Activity у застосунку OKX.'
+        : 'Не вдалося завантажити модуль розпізнавання — схоже, немає інтернету. Він потрібен лише для першого скріна, далі працює й без мережі.');
     }
   }
   $('okx-shot-input').onchange = function(){
@@ -2510,7 +2666,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') inp.blur(); });
       inp.onblur = function(){
         if (inp.value === start) return;
-        var v = evalExpr(normalizeExpr(inp.value.replace(/-/g, '')));
+        var v = parseAmount(inp.value.replace(/-/g, ''));
         if (v == null || !(v > 0)){ inp.value = start; return; }
         cfg.onEditTx(r, v);
       };
@@ -2560,14 +2716,29 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     amt.appendChild(input); amt.appendChild(u);
     if (cfg.value !== null && cfg.value < 0) amt.classList.add('is-neg');
     input.oninput = function(){
-      var norm = normalizeExpr(input.value).replace(/\+/g, '');
+      var norm = cleanAmountText(input.value);
       if (norm !== input.value) input.value = norm;
-      var v = evalExpr(input.value);
+      var v = parseAmount(input.value);
       amt.classList.toggle('is-neg', v !== null && v < 0);
       cfg.onInput(v);
     };
-    input.onfocus = function(){ try { input.select(); } catch(e){} };
-    input.onblur = function(){ render(); };
+    var snapshot = null;
+    input.onfocus = function(){
+      if (snapshot === null) snapshot = JSON.stringify(ensureMonth(cfg.key).days[cfg.d] || null);
+      try { input.select(); } catch(e){}
+    };
+    input.onblur = function(){
+      var v = parseAmount(input.value);
+      var msg = v !== cfg.value ? bigAmountMessage(cfg.key, v) : null;
+      if (!msg){ render(); return; }
+      var before = snapshot;
+      confirmModal(msg, render, { okText: 'Так, правильно', cancelText: 'Виправити', onCancel: function(){
+        var mm = ensureMonth(cfg.key);
+        if (before === 'null' || before === null) delete mm.days[cfg.d]; else mm.days[cfg.d] = JSON.parse(before);
+        saveMonth(cfg.key);
+        render();
+      } });
+    };
     input.addEventListener('keydown', function(e){ if (e.key === 'Enter') input.blur(); });
     row.appendChild(amt);
 
@@ -2677,7 +2848,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     signBtn.textContent = '±';
     signBtn.setAttribute('aria-label', 'Змінити знак суми «Інші» (повернення)');
     signBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });
-    signBtn.onclick = function(){ if (other === null || other === 0) return; setDayParts(key, d, { other: -other }); render(); };
+    signBtn.onclick = function(){
+      if (other === null || other === 0){ toast('Спершу введи суму, потім тапни ± — вона стане від\'ємною (повернення)'); return; }
+      setDayParts(key, d, { other: -other }); render();
+    };
     list.appendChild(buildSource({ key: key, d: d, field: 'other', label: 'Інші', value: other, isField: true,
       inputClass: 'src-input pill-input', placeholder: '0',
       sub: parts.legacy ? 'одна сума за день' : 'готівка, інші картки',
@@ -2731,7 +2905,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         cell.appendChild(outer);
         var numLbl = document.createElement('div'); numLbl.className = 'journey-num'; numLbl.textContent = isToday ? 'сьогодні' : '';
         cell.appendChild(numLbl);
-        if (!isFuture && !isToday){
+        if (isFuture){
+          cell.onclick = function(){ toast(dateLabel(parseMonthKey(TODAY_KEY).y, parseMonthKey(TODAY_KEY).m, d) + ' ще не настало · план зараз ' + fmtUAH(computePlans(TODAY_KEY).plans[d])); };
+        } else if (isToday){
+          cell.onclick = function(){ $('hero-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        } else {
           cell.onclick = function(){
             $('days-list').style.display = 'block'; $('days-chevron').style.transform = 'rotate(180deg)';
             var row = document.getElementById('day-row-' + d);
@@ -2742,7 +2920,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
               var ranges = document.querySelectorAll('#days-list [data-range-low]');
               for (var i = 0; i < ranges.length; i++){
                 var lo = Number(ranges[i].getAttribute('data-range-low')), hi = Number(ranges[i].getAttribute('data-range-high'));
-                if (d >= lo && d <= hi){ ranges[i].click(); break; }
+                // Заповнення починаємо саме з натиснутого дня, а не з першого
+                // дня серії (тап по «2» відкривав «1 грудня»).
+                if (d >= lo && d <= hi){ var rd = []; for (var k = lo; k <= hi; k++) rd.push(k); openBulkFill(TODAY_KEY, rd, d); return; }
               }
               row = document.getElementById('day-row-' + d);
             }
@@ -2786,25 +2966,34 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // дня. Винесено з computeForecast() окремо, щоб графік динаміки прогнозу
   // рахувався ТІЄЮ САМОЮ формулою, а не власною копією, яка з часом
   // розійдеться з карткою "Прогноз на кінець".
-  function forecastAsOf(calc, m, upToDay){
+  // todayPartial: upToDay — це СЬОГОДНІ, і день ще не скінчився. Тоді
+  // сьогоднішня (неповна) сума не йде в середнє — вранці ₴300 тягнули б темп
+  // униз і прогноз виходив надто оптимістичним. На сьогодні закладаємо
+  // більше з двох: уже витрачене або звичайний темп.
+  function forecastAsOf(calc, m, upToDay, todayPartial){
     var sumActual = 0, enteredDays = 0;
+    var lastFull = todayPartial ? upToDay - 1 : upToDay;
     for (var d = 1; d <= upToDay; d++){
       var a = actualOf(m, d);
-      if (a !== null){ sumActual += a; enteredDays++; }
+      if (a !== null){ sumActual += a; if (d <= lastFull) enteredDays++; }
     }
     if (enteredDays < PACE_MIN_DAYS) return null; // темп ще занадто шумний
     var sum = 0, count = 0;
-    for (var d2 = upToDay; d2 >= 1 && count < FORECAST_WINDOW; d2--){
+    for (var d2 = lastFull; d2 >= 1 && count < FORECAST_WINDOW; d2--){
       var a2 = actualOf(m, d2);
       if (a2 !== null){ sum += a2; count++; }
     }
     var avgPerDayUAH = count ? sum / count : 0;
     var remainingDays = calc.N - upToDay;
     var projectedRestUAH = avgPerDayUAH * remainingDays;
+    if (todayPartial){
+      var todaySpent = actualOf(m, upToDay) || 0;
+      projectedRestUAH += Math.max(0, avgPerDayUAH - todaySpent);
+    }
     var totalUSD = (calc.info.mandatorySum + sumActual + projectedRestUAH) / m.rateUAH;
     return { totalUSD: totalUSD, avgPerDayUAH: avgPerDayUAH, windowDays: count, overUnderUSD: m.budgetUSD - totalUSD };
   }
-  function computeForecast(calc, m){ return forecastAsOf(calc, m, TODAY_DAY); }
+  function computeForecast(calc, m){ return forecastAsOf(calc, m, TODAY_DAY, true); }
   // Скільки днів поспіль (закінчуючи вчора, або сьогодні — якщо вже введено
   // й у межах плану) вдалося вкластися в план. Перерва в даних (день без
   // введеного факту) обриває серію, як і сам факт перевитрати.
@@ -2891,8 +3080,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         : 'Витрачено <b>' + fmtMoneyExact(s0) + '</b> з ' + fmtUAH(plan);
       capR.textContent = streak >= 2 ? streak + ' ' + pluralizeDays(streak) + ' у плані' : '';
       if (TODAY_DAY < calc.N){
-        var tmr = computePlans(TODAY_KEY).plans[TODAY_DAY + 1];
-        nextEl.innerHTML = '<span>Завтра можна</span><b' + (tmr < 0 ? ' style="color:' + C_DANGER + '"' : '') + '>' + fmtUAH(tmr) + '</b>';
+        // Велике число — те, що буде завтра напевно. Сьогоднішній залишок
+        // окремим рядком: вранці він ще не зароблений (раніше вранці тут
+        // стояла сума «завтра + весь сьогоднішній ліміт» і вводила в оману).
+        var tmrAll = computePlans(TODAY_KEY).plans[TODAY_DAY + 1];
+        var leftToday = Math.max(0, plan - s0);
+        var tmr = spent === null ? tmrAll : tmrAll - leftToday;
+        var extra = leftToday >= 1 ? '<small class="hero-next-sub">+' + fmtUAH(leftToday) + ', якщо сьогодні більше нічого не витратиш</small>' : '';
+        nextEl.innerHTML = '<span>Завтра можна' + extra + '</span><b' + (tmr < 0 ? ' style="color:' + C_DANGER + '"' : '') + '>' + fmtUAH(Math.max(0, tmr)) + '</b>';
       } else {
         nextEl.innerHTML = '<span>Завтра — новий місяць</span>';
       }
@@ -2949,10 +3144,18 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // не групуємо — розгортати їх назад тапом дорожче, ніж просто побачити.
   var EMPTY_RUN_GROUP_MIN = 3;
   // Тижневі розділювачі — орієнтири всередині списку днів, який з часом
-  // зростає до сотень записів по всіх місяцях. Той самий поділ на тижні по
-  // 7 днів місяця (1-7, 8-14, ...), що й "Цього тижня" в "Деталі місяця".
+  // зростає до сотень записів по всіх місяцях. Той самий поділ на тижні,
+  // що й "Цього тижня" в "Деталі місяця".
   // Показуємо лише для списків, довших за один тиждень — інакше зайвий шум.
-  function weekNumOfDay(day){ return Math.floor((day - 1) / 7) + 1; }
+  // v46: календарні тижні з понеділка (раніше — блоки 1–7, 8–14, … і
+  // «тиждень» виходив з неділі по суботу). Перший і останній тижні місяця
+  // можуть бути неповними.
+  function weekOffset(key){ var p = parseMonthKey(key); return (new Date(p.y, p.m - 1, 1).getDay() + 6) % 7; }
+  function weekNumOfDay(key, day){ return Math.floor((day - 1 + weekOffset(key)) / 7) + 1; }
+  function weekRange(key, wk, N){
+    var off = weekOffset(key);
+    return { start: Math.max(1, (wk - 1) * 7 - off + 1), end: Math.min(N, wk * 7 - off) };
+  }
   function buildWeekLabel(wk, weekStart, weekEnd){
     var el = document.createElement('div');
     el.className = 'glist-label';
@@ -2977,13 +3180,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       runHigh = null;
     }
     for (var d = toDay; d >= fromDay; d--){
-      var wk = weekNumOfDay(d);
+      var wk = weekNumOfDay(key, d);
       if (showWeekLabels && wk !== lastWeek){
         flushRun(d + 1); // серія порожніх днів не перетинає межу тижня
         lastWeek = wk;
-        var weekStart = (wk - 1) * 7 + 1;
-        var weekEnd = Math.min(weekStart + 6, calc.N);
-        outer.appendChild(buildWeekLabel(wk, weekStart, weekEnd));
+        var wr = weekRange(key, wk, calc.N);
+        outer.appendChild(buildWeekLabel(wk, wr.start, wr.end));
         newGroup();
       }
       if (!container) newGroup();
@@ -3084,11 +3286,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     for (var d = 1; d <= Math.min(lastDay, N); d++) if (actualOf(m, d) === null) out.push(d);
     return out;
   }
-  function openBulkFill(key, days){
+  function openBulkFill(key, days, startDay){
     if (!days || !days.length) return;
     var overlay = $('bulk-overlay');
     var p = parseMonthKey(key);
-    var idx = 0;
+    var idx = Math.max(0, days.indexOf(startDay));
     var planNow = 0;
 
     var deltaEl = $('bulk-delta');
@@ -3147,9 +3349,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       // focus() на вже сфокусованому полі — no-op, який НЕ закриває клавіатуру.
       input.focus();
     }
-    function next(){
+    function advance(){
       if (idx < days.length - 1){ idx++; renderStep(); }
       else finish();
+    }
+    function next(){
+      var msg = bigAmountMessage(key, parseAmount(input.value));
+      if (!msg){ advance(); return; }
+      confirmModal(msg, advance, { okText: 'Так, правильно', cancelText: 'Виправити', onCancel: function(){ input.focus(); } });
     }
     function finish(){
       overlay.removeEventListener('keydown', onKey, true);
@@ -3166,7 +3373,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     overlay.addEventListener('keydown', onKey, true);
 
     $('bulk-next').onclick = next;
-    $('bulk-skip').onclick = next;
+    $('bulk-skip').onclick = advance;
     $('bulk-close').onclick = finish;
     // Кнопки не забирають фокус у поля: інакше blur згортає вираз "200+150" у
     // суму, рядок "Разом…" зникає, кнопки зсуваються вгору між mousedown і
@@ -3223,7 +3430,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var forecast = computeForecast(calc, m);
     var budget = m.budgetUSD || 0;
     $('mp-day').textContent = 'день ' + TODAY_DAY + ' з ' + calc.N;
-    $('mp-kicker').textContent = forecast ? 'Прогноз на кінець місяця' : 'Витрачено за місяць';
+    // До прогнозу головне число — усе витрачене РАЗОМ з обов'язковими; плитка
+    // «Щоденні» нижче — лише денні витрати. Раніше обидва звались «Витрачено».
+    $('mp-kicker').textContent = forecast ? 'Прогноз на кінець місяця' : 'Усього з обов\'язковими';
     var mainUSD = forecast ? forecast.totalUSD : totalSoFarUSD;
     var over = forecast ? forecast.overUnderUSD < 0 : totalSoFarUSD > budget;
     var numEl = $('mp-num');
@@ -3246,13 +3455,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     bar.querySelector('.proj').style.width = pc(forecast ? forecast.totalUSD : totalSoFarUSD);
     bar.querySelector('.now').style.left = (TODAY_DAY / calc.N * 100) + '%';
     bar.classList.toggle('is-over', over);
-    $('mp-caption').innerHTML = '<span>Витрачено <b>' + fmtUSD(totalSoFarUSD) + '</b> з ' + fmtUSD(budget) + '</span>' +
+    $('mp-caption').innerHTML = '<span>Усього <b>' + fmtUSD(totalSoFarUSD) + '</b> з ' + fmtUSD(budget) + '</span>' +
       '<span>минуло ' + Math.round(TODAY_DAY / calc.N * 100) + '% місяця</span>';
-    var daysLeft = calc.N - TODAY_DAY;
+    // «Залишилось» уже мінус сьогоднішні витрати, тож ділиться і на решту
+    // сьогоднішнього дня теж — рахуємо дні разом із сьогодні.
+    var daysLeft = calc.N - TODAY_DAY + 1;
     var stat = function(l, v, sub){ return '<div class="mp-stat"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + sub + '</div></div>'; };
     $('mp-stats').innerHTML =
-      stat('Залишилось', '<span style="color:' + (remaining < 0 ? C_DANGER : 'inherit') + '">' + fmtUAH(remaining) + '</span>', daysLeft ? 'на ' + daysLeft + ' ' + pluralizeDays(daysLeft) : 'останній день') +
-      stat('Витрачено', cum.hasActual ? fmtUAH(cum.sumActual) : '—', 'з ' + fmtUAH(calc.info.discretionaryUAH)) +
+      stat('Залишилось', '<span style="color:' + (remaining < 0 ? C_DANGER : 'inherit') + '">' + fmtUAH(remaining) + '</span>', daysLeft > 1 ? 'на ' + daysLeft + ' ' + pluralizeDays(daysLeft) : 'на сьогодні') +
+      stat('Щоденні', cum.hasActual ? fmtUAH(cum.sumActual) : '—', 'з ' + fmtUAH(calc.info.discretionaryUAH)) +
       stat('Обов\'язкові', fmtUAH(calc.info.mandatorySum), fmtUSD(calc.info.mandatorySum / m.rateUAH));
 
     renderWeekCheckpoint(calc, m);
@@ -3307,15 +3518,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
 
   // Проміжний тижневий чекпоінт: місяць — задовгий горизонт, щоб відчути
-  // прогрес емоційно, а день — закороткий, щоб побачити тенденцію. Тиждень
-  // рахуємо як блок днів місяця по 7 (1-7, 8-14, ...), а не календарний
-  // тиждень — узгоджено з тим, як увесь застосунок оперує "днем місяця".
+  // прогрес емоційно, а день — закороткий, щоб побачити тенденцію. Тиждень —
+  // календарний, з понеділка (v46), у межах місяця.
   function renderWeekCheckpoint(calc, m){
     var el = $('week-checkpoint');
     if (!el) return;
-    var weekStart = Math.floor((TODAY_DAY - 1) / 7) * 7 + 1;
-    var weekEnd = Math.min(weekStart + 6, calc.N);
-    var weekNum = Math.floor((weekStart - 1) / 7) + 1;
+    var weekNum = weekNumOfDay(TODAY_KEY, TODAY_DAY);
+    var wrr = weekRange(TODAY_KEY, weekNum, calc.N);
+    var weekStart = wrr.start, weekEnd = wrr.end;
     var sumPlan = 0, sumActual = 0, any = false;
     for (var d = weekStart; d <= TODAY_DAY; d++){
       sumPlan += calc.plans[d];
@@ -3568,8 +3778,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     // Темп беремо той самий, що й картка прогнозу (середнє за останні до 7
     // введених днів), щоб графік і прогноз не суперечили одне одному.
     var fc = computeForecast(calc, m);
+    // Кінець пунктиру — рівно прогноз з картки (той самий forecastAsOf).
     var projEnd = (fc && lastActIdx > 0 && lastActIdx < N)
-      ? actCum[lastActIdx] + fc.avgPerDayUAH * (N - lastActIdx) : null;
+      ? fc.totalUSD * m.rateUAH - calc.info.mandatorySum : null;
     var rawMax = Math.max(planCum[N], actCum[lastActIdx], calc.info.discretionaryUAH, projEnd || 0) || 1;
     var sc = niceScale(0, rawMax, 4);
     var maxY = sc.max;
@@ -3642,7 +3853,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var w = CHART_W, h = 190, padL = 48, padR = 12, padT = 20, padB = 24;
     var pts = [];
     for (var d = 1; d <= TODAY_DAY; d++){
-      var f = forecastAsOf(calc, m, d);
+      var f = forecastAsOf(calc, m, d, d === TODAY_DAY);
       if (f) pts.push({ day: d, usd: f.totalUSD });
     }
     if (pts.length < 2){
@@ -3856,7 +4067,18 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (!ref.isOpen()) ref.toggle();
     ref.item.scrollIntoView({ behavior: 'smooth', block: 'center' });
     browseIndex = historyKeysOrder.indexOf(key);
+    browseGuardUntil = Date.now() + 1500;
     renderMonthNav();
+  }
+  // Повернувся вгору до картки «Сьогодні» — отже, знову дивишся поточний
+  // місяць: пігулка не повинна далі показувати «Лис» під заголовком «Грудень».
+  var browseGuardUntil = 0;
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting && browseIndex !== -1 && Date.now() > browseGuardUntil){ browseIndex = -1; renderMonthNav(); }
+      });
+    }, { threshold: 0.3 }).observe($('hero-wrap'));
   }
   function renderMonthNav(){
     var wrap = $('month-nav');
