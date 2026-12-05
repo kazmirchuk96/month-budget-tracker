@@ -426,7 +426,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v39 · зручніший скрін OKX і список операцій, без калькулятора</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v40 · Mono за минулі дні кнопкою</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -503,6 +503,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     </div>
     <div id="bulk-plan" style="font-size:var(--fs-sm); color:var(--text-secondary); margin:var(--sp-1) 0 var(--sp-4);"></div>
     <div id="bulk-mono" style="display:none; font-size:var(--fs-sm); color:var(--accent-text); margin-bottom:var(--sp-3);"></div>
+    <button id="bulk-mono-pull" type="button" class="fill-btn" style="display:none; width:100%; min-height:var(--tap); margin-bottom:var(--sp-3);">Підтягнути витрати з Mono за цей день</button>
     <div class="metric-label" style="margin-bottom:var(--sp-2);">Інші витрати</div>
     <div id="bulk-stepper" class="stepper-row-wrap"></div>
     <div id="bulk-delta" class="delta" style="display:none;"></div>
@@ -1416,10 +1417,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       mono: has(e.mono) ? Number(e.mono) : null,
       okx: has(e.okx) ? Number(e.okx) : null,
       other: legacy ? Number(e.actual) : (has(e.other) ? Number(e.other) : null),
-      monoManual: !!e.monoManual || legacy,
+      // Порожнє поле не "закріплює" нічого: колись очищене вручну поле Mono
+      // назавжди блокувало автозаповнення дня (так застряг 4 грудня).
+      monoManual: (!!e.monoManual && has(e.mono)) || legacy,
       monoAuto: has(e.monoAuto) ? Number(e.monoAuto) : null,
       monoTx: e.monoTx || [],
-      okxManual: !!e.okxManual || legacy,
+      okxManual: (!!e.okxManual && has(e.okx)) || legacy,
       okxAuto: has(e.okxAuto) ? Number(e.okxAuto) : null,
       okxTx: e.okxTx || [],
       legacy: legacy
@@ -1480,7 +1483,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // Застосовує виписку до днів у вікні [fromTs, toTs]. Чіпає лише "нові" дні:
   // старі, введені однією сумою до появи Mono, і дні, де Mono виправили
   // вручну, лишаються як є (оновлюється тільки довідковий список операцій).
-  function applyMonoStatement(txs, fromTs, toTs){
+  // opts.auto — фонове оновлення: заповнює лише СЬОГОДНІ (і оновлює дні, які
+  // Mono вже заповнив раніше). Минулі дні — тільки на явний запит людини
+  // (Ілля: там могли вносити вручну, і витрати задвоїлись би).
+  // opts.only — {день: true}: явний запит лише за ці дні.
+  function applyMonoStatement(txs, fromTs, toTs, opts){
+    opts = opts || {};
     var byDay = {};
     txs.forEach(function(tx){
       var dt = new Date(tx.time * 1000);
@@ -1496,9 +1504,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var list = byDay[key + '|' + d] || [];
       var m = ensureMonth(key);
       var parts = dayParts(m, d);
-      if (!parts.legacy){
-        var e = m.days[d];
-        var hadTx = !!(e && e.monoTx && e.monoTx.length);
+      var e = m.days[d];
+      var hadTx = !!(e && e.monoTx && e.monoTx.length);
+      var isToday = key === TODAY_KEY && d === TODAY_DAY;
+      var allowed = opts.only ? (key + ':' + d) in opts.only : (!opts.auto || isToday || hadTx);
+      if (!parts.legacy && allowed){
         if (list.length || hadTx){
           var sum = 0, rows = [];
           list.sort(function(a, b){ return a.time - b.time; }).forEach(function(tx){
@@ -1540,6 +1550,97 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
   // force — ігнорувати 60-секундну паузу (ручна кнопка "Оновити"). Сам ліміт
   // API від цього не зникає: якщо Монобанк відповість 429, просто покажемо це.
+  async function monoAccount(){
+    var acc = localGet('mono-account');
+    if (acc) return acc;
+    var info = await monoGet('/personal/client-info');
+    var accounts = (info && info.accounts) || [];
+    var pick = accounts.filter(function(a){ return a.type === 'black' && a.currencyCode === 980; })[0] ||
+               accounts.filter(function(a){ return a.currencyCode === 980 && a.type !== 'fop'; })[0];
+    if (!pick) throw new Error('не знайдено гривневої картки');
+    localSet('mono-account', pick.id);
+    localSet('mono-account-pan', (pick.maskedPan && pick.maskedPan[0]) ? '••' + String(pick.maskedPan[0]).slice(-4) : 'Чорна');
+    return pick.id;
+  }
+  function monoErrText(e){
+    return e && e.status === 429 ? 'Монобанк просить зачекати хвилину — спробуй ще раз.'
+         : (e && (e.status === 401 || e.status === 403)) ? 'Токен Монобанку недійсний — підключи заново в Налаштуваннях.'
+         : 'Не вдалося отримати виписку (' + ((e && e.message) || 'немає зв\'язку') + ').';
+  }
+  // ---- Mono за довільні дні (минулі, давні місяці) ----
+  // Автосинхронізація бере лише останні 31 добу; за давніші дні — по кнопці.
+  // Один запит покриває до 31 доби, тож місяць тягнеться одним запитом.
+  // Ліміт API — раз на 60 с: якщо щойно був запит, чекаємо з відліком.
+  var monoPull = null; // { ids: {'ключ:день': true}, wait: секунд }
+  function paintMonoPull(){
+    Array.prototype.forEach.call(document.querySelectorAll('.mono-pull-btn'), function(b){
+      var busy = !!(monoPull && monoPull.ids[b.dataset.id]);
+      b.innerHTML = busy ? '<span class="spin"></span>' : ICON_PULL;
+      b.disabled = !!monoPull;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.mono-pull-wait'), function(el){
+      var show = !!(monoPull && monoPull.ids[el.dataset.id] && monoPull.wait > 0);
+      el.textContent = show ? 'ліміт Монобанку — зачекай ' + monoPull.wait + ' с…' : '';
+      el.style.display = show ? '' : 'none';
+    });
+  }
+  async function monoPullDays(key, days){
+    if (monoPull || !monoToken() || !days.length) return;
+    var ids = {}; days.forEach(function(d){ ids[key + ':' + d] = true; });
+    monoPull = { ids: ids, wait: 0 };
+    paintMonoPull();
+    try {
+      var y = Number(key.slice(0, 4)), mo = Number(key.slice(5, 7)) - 1;
+      var lo = Math.min.apply(null, days), hi = Math.max.apply(null, days);
+      var from = Math.floor(new Date(y, mo, lo, 0, 0, 0).getTime() / 1000);
+      var to = Math.floor(new Date(y, mo, hi, 23, 59, 59).getTime() / 1000);
+      to = Math.min(to, Math.floor(Date.now() / 1000));
+      var acc = await monoAccount();
+      var waitMs = Number(localGet('mono-last-try') || 0) + MONO_MIN_GAP_MS - Date.now();
+      while (waitMs > 0){
+        monoPull.wait = Math.ceil(waitMs / 1000); paintMonoPull();
+        await new Promise(function(r){ setTimeout(r, Math.min(1000, waitMs)); });
+        waitMs = Number(localGet('mono-last-try') || 0) + MONO_MIN_GAP_MS - Date.now();
+      }
+      monoPull.wait = 0; paintMonoPull();
+      localSet('mono-last-try', String(Date.now()));
+      var txs = await monoGet('/personal/statement/' + acc + '/' + from + '/' + to);
+      if (!Array.isArray(txs)) throw new Error('неочікувана відповідь');
+      // Явний запит людини: порожні дні, "закріплені" вручну без значення,
+      // розблоковуємо (старі дні з однією сумою — ні: там Mono вже враховано).
+      var m = ensureMonth(key);
+      days.forEach(function(d){ var p = dayParts(m, d); if (!p.legacy && p.mono === null && m.days[d]) m.days[d].monoManual = false; });
+      applyMonoStatement(txs, from, to, { only: ids });
+      var got = days.filter(function(d){ var p = dayParts(m, d); return p.monoTx.length > 0; }).length;
+      monoPull = null;
+      render();
+      if (!got) alertModal(days.length === 1 ? 'За цей день у виписці Mono операцій немає.' : 'За ці дні у виписці Mono операцій немає.');
+    } catch(e){
+      monoPull = null;
+      paintMonoPull();
+      alertModal(monoErrText(e));
+    }
+  }
+  // Підтягнути Mono за один минулий день. Якщо в «Інші» вже є сума — спершу
+  // попереджаємо: туди могли вписати й витрати з картки, вони задвоїлись би.
+  function monoPullAsk(key, d, after){
+    var p = dayParts(ensureMonth(key), d);
+    var go = function(){ monoPullDays(key, [d]).then(function(){ if (after) after(); }); };
+    if (p.other !== null && p.other !== 0 && !p.monoTx.length){
+      confirmModal('У цей день у «Інші» вже внесено ' + fmtMoneyExact(p.other) + '. Якщо там є витрати з картки Mono, після підтягування вони порахуються двічі — тоді зменш «Інші» на цю суму.', go, { okText: 'Підтягнути' });
+    } else go();
+  }
+  function isPastDay(key, d){ return key < TODAY_KEY || (key === TODAY_KEY && d < TODAY_DAY); }
+  function monoPullButton(key, d){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pill-icon-btn mono-pull-btn';
+    b.dataset.id = key + ':' + d;
+    b.setAttribute('aria-label', 'Підтягнути витрати з Mono за цей день');
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });
+    b.onclick = function(){ monoPullAsk(key, d); };
+    b.innerHTML = ICON_PULL;
+    setTimeout(paintMonoPull, 0);
+    return b;
+  }
   async function monoSync(force){
     if (!monoToken() || monoSyncing) return;
     var lastTry = Number(localGet('mono-last-try') || 0);
@@ -1547,22 +1648,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     monoSyncing = true;
     localSet('mono-last-try', String(Date.now()));
     try {
-      var acc = localGet('mono-account');
-      if (!acc){
-        var info = await monoGet('/personal/client-info');
-        var accounts = (info && info.accounts) || [];
-        var pick = accounts.filter(function(a){ return a.type === 'black' && a.currencyCode === 980; })[0] ||
-                   accounts.filter(function(a){ return a.currencyCode === 980 && a.type !== 'fop'; })[0];
-        if (!pick) throw new Error('не знайдено гривневої картки');
-        acc = pick.id;
-        localSet('mono-account', acc);
-        localSet('mono-account-pan', (pick.maskedPan && pick.maskedPan[0]) ? '••' + String(pick.maskedPan[0]).slice(-4) : 'Чорна');
-      }
+      var acc = await monoAccount();
       var to = Math.floor(Date.now() / 1000);
       var from = to - 31 * 24 * 3600; // API віддає максимум 31 добу + 1 год за запит
       var txs = await monoGet('/personal/statement/' + acc + '/' + from + '/' + to);
       if (!Array.isArray(txs)) throw new Error('неочікувана відповідь');
-      var changed = applyMonoStatement(txs, from, to);
+      var changed = applyMonoStatement(txs, from, to, { auto: true });
       localSet('mono-last-sync', new Date().toISOString());
       localRemove('mono-last-error');
       if (changed) render();
@@ -2005,6 +2096,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // cfg: { key, d, parts, field: 'mono'|'okx', label, connected, connectHint,
   //        legacyHint, onChange(v) }
   var ICON_PHOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
+  var ICON_PULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICON_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
   var ICON_CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -2079,8 +2171,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       if (norm !== input.value) input.value = norm;
       var v = evalExpr(input.value);
       // Ручна правка "закріплює" значення: наступне автооновлення його не
-      // перезапише (повернути автоматичне можна кнопкою нижче).
-      var patch = {}; patch[f] = v; patch[f + 'Manual'] = true;
+      // перезапише (повернути автоматичне можна кнопкою нижче). Очищене поле —
+      // навпаки, повертає автоматичне.
+      var patch = {};
+      if (v === null){ patch[f] = autoV; patch[f + 'Manual'] = false; }
+      else { patch[f] = v; patch[f + 'Manual'] = true; }
       setDayParts(cfg.key, cfg.d, patch);
       cfg.onChange(v);
     };
@@ -2097,6 +2192,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     else if (!tx.length && !cfg.connected) meta.textContent = cfg.connectHint;
     else if (!tx.length && !cfg.pillAction) meta.textContent = 'операцій немає';
     if (meta.textContent) wrap.appendChild(meta);
+    if (f === 'mono'){
+      var wait = document.createElement('div'); wait.className = 'part-meta mono-pull-wait'; wait.dataset.id = cfg.key + ':' + cfg.d; wait.style.display = 'none';
+      wrap.appendChild(wait);
+    }
     if (tx.length && !p.legacy){
       var listId = cfg.key + ':' + cfg.d + ':' + f;
       var skippedN = tx.length - counted;
@@ -2158,7 +2257,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
 
     block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'mono', label: 'Mono',
-      connected: !!monoToken(), connectHint: 'автозаповнення: підключи Монобанк у Налаштуваннях',
+      connected: !!monoToken(), pillAction: monoToken() && !parts.legacy && isPastDay(key, d) ? monoPullButton : null, connectHint: 'автозаповнення: підключи Монобанк у Налаштуваннях',
       legacyHint: 'день внесено однією сумою раніше — вона в «Інші»',
       onChange: function(v){ mono = v; updateDelta(); } }));
     block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'okx', label: 'OKX',
@@ -2595,6 +2694,19 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       if (pr.okx !== null) auto.push('OKX ' + fmtMoneyExact(pr.okx));
       $('bulk-mono').textContent = auto.length ? ('Автоматично: ' + auto.join(' · ') + ' — тут лише інші витрати') : '';
       $('bulk-mono').style.display = auto.length ? '' : 'none';
+      var pullBtn = $('bulk-mono-pull');
+      var canPull = monoToken() && !pr.legacy && pr.mono === null && isPastDay(key, d);
+      pullBtn.style.display = canPull ? '' : 'none';
+      pullBtn.disabled = false; pullBtn.textContent = 'Підтягнути витрати з Mono за цей день';
+      pullBtn.onclick = function(){
+        pullBtn.disabled = true; pullBtn.textContent = 'Завантажую виписку Mono…';
+        var poll = setInterval(function(){
+          if (monoPull && monoPull.wait > 0) pullBtn.textContent = 'Ліміт Монобанку — зачекай ' + monoPull.wait + ' с…';
+        }, 500);
+        monoPullAsk(key, d, function(){ clearInterval(poll); renderStep(); });
+        // Скасували попередження — кнопку повертаємо.
+        setTimeout(function(){ if (!monoPull){ clearInterval(poll); pullBtn.disabled = false; pullBtn.textContent = 'Підтягнути витрати з Mono за цей день'; } }, 400);
+      };
       showDelta(partsTotal(pr.mono, pr.okx, pr.other));
       $('bulk-next').textContent = (idx === days.length - 1) ? 'Готово' : 'Далі →';
       // focus() на вже сфокусованому полі — no-op, який НЕ закриває клавіатуру.
@@ -2637,11 +2749,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   function buildBulkFillButton(key, maxDay){
     var missing = missingDaysOf(key, maxDay);
     if (!missing.length) return null;
+    var wrap = document.createElement('div');
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-primary';
-    btn.style.cssText = 'width:100%; margin-bottom:var(--sp-3); font-size:var(--fs-sm);';
+    btn.style.cssText = 'width:100%; margin-bottom:var(--sp-2); font-size:var(--fs-sm);';
     btn.textContent = 'Заповнити пропущені дні (' + missing.length + ')';
     btn.onclick = function(ev){ ev.stopPropagation(); openBulkFill(key, missing); };
-    return btn;
+    wrap.appendChild(btn);
+    wrap.style.marginBottom = 'var(--sp-1)';
+    return wrap;
   }
 
   // ---------- Прогрес / stat cards ----------
