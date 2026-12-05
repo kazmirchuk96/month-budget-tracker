@@ -204,6 +204,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hero-panel .metric-block { margin-bottom: 0; }
 .part-block { margin-bottom: var(--sp-3); }
 .part-row { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* flex:1 у вертикальному контейнері стискав поле до висоти вмісту (30px);
+   Mono/OKX мають бути тієї ж висоти, що й «Інші» (56px). */
+.part-row .stepper-pill { flex: none; }
 .part-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); }
 .part-label-top { width: auto; margin-bottom: var(--sp-2); }
 .part-meta { font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--sp-1); line-height: var(--lh-caption); }
@@ -214,6 +217,13 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .mono-tx-row.is-skip { opacity: 0.55; }
 .mono-tx-time { color: var(--text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .mono-tx-desc { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tx-x { flex-shrink: 0; min-width: var(--tap-sm); min-height: var(--tap-sm); margin: -8px -6px -8px 0; border: none; background: none; color: var(--text-muted); font-size: var(--fs-sm); cursor: pointer; }
+.okx-rev-row { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 0; border-bottom: var(--bw) solid var(--border); font-size: var(--fs-sm); }
+.okx-rev-row.is-off .okx-rev-name, .okx-rev-row.is-off input { text-decoration: line-through; opacity: 0.45; }
+.okx-rev-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.okx-rev-row input { width: 96px; flex-shrink: 0; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--surface-0); border: var(--bw) solid var(--border); border-radius: var(--r-sm); padding: 6px 8px; min-height: var(--tap-sm); }
+.okx-rev-cur { flex-shrink: 0; color: var(--text-muted); width: 14px; }
+.okx-rev-note { font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--sp-2); line-height: var(--lh-caption); }
 .mono-tx-amt { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 
 .row-item { border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-2); background: var(--surface-1); border: var(--bw) solid var(--border); border-left: var(--bw-accent) solid var(--border); cursor: pointer; }
@@ -393,7 +403,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v37 · імпорт оплат OKX зі скріна</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v38 · скрін OKX за свій день, правка й видалення сум, однакова висота полів</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1673,15 +1683,20 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         var nl = raw.indexOf('\n');
         var amtText = nl === -1 ? raw : raw.slice(0, nl);
         var merchant = (nl === -1 ? '' : raw.slice(nl + 1)).trim().slice(0, 60) || 'OKX Card';
+        // "x:" перед сумою — операцію прибрали вручну (напр. оплатив за когось і
+        // гроші повернули). Запис лишається, щоб повторний скрін її не вернув.
+        var removed = amtText.indexOf('x:') === 0;
+        if (removed) amtText = amtText.slice(2);
         var pm = parseMoneyText(amtText);
-        var row = { t: Math.floor(dt.getTime() / 1000), desc: merchant, amt: 0, counted: false, reason: '', shot: fromShot };
-        if (!pm){ row.reason = 'не вдалося прочитати суму «' + amtText.slice(0, 20) + '»'; }
+        var row = { t: Math.floor(dt.getTime() / 1000), desc: merchant, amt: 0, counted: false, reason: '', shot: fromShot, k: k };
+        if (removed){ row.removed = true; row.reason = 'прибрано'; row.amt = pm ? -pm.value : 0; if (pm && pm.cur !== 'UAH') row.reason = 'прибрано (' + (pm.cur === 'USD' ? '$' : '€') + pm.value + ')'; }
+        else if (!pm){ row.reason = 'не вдалося прочитати суму «' + amtText.slice(0, 20) + '»'; }
         else if (pm.cur === 'UAH'){ row.amt = -pm.value; row.counted = true; }
         else {
           var rate = await okxFxRate(pm.cur, dt);
           if (rate){
             row.amt = -Math.round(pm.value * rate * 100) / 100; row.counted = true;
-            row.reason = (pm.cur === 'USD' ? '$' : '€') + pm.value + ' за курсом НБУ ' + rate.toFixed(2);
+            row.reason = (pm.cur === 'USD' ? '$' : '€') + Math.abs(pm.value) + ' за курсом НБУ ' + rate.toFixed(2);
           } else row.reason = 'немає курсу ' + pm.cur + ', не враховано';
         }
         var id = monthKeyOf(dt) + '|' + dt.getDate();
@@ -1703,7 +1718,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
             if (!live[j].matched && Math.abs(live[j].amt - r.amt) < 0.01){ live[j].matched = true; return false; }
           }
           return true;
-        }).map(function(r){ var o = { t: r.t, desc: r.desc, amt: r.amt, counted: r.counted, reason: r.reason }; if (r.shot) o.shot = true; return o; });
+        }).map(function(r){ var o = { t: r.t, desc: r.desc, amt: r.amt, counted: r.counted, reason: r.reason, k: r.k }; if (r.shot) o.shot = true; if (r.removed) o.removed = true; return o; });
         rows.sort(function(a, b){ return a.t - b.t; });
         var sum = 0, anyCounted = false;
         rows.forEach(function(r){ if (r.counted){ sum += -r.amt; anyCounted = true; } });
@@ -1842,12 +1857,68 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       b.disabled = !!text;
     });
   }
-  function okxShotButton(){
+  // День, біля поля якого тапнули «+ скрін»: зі скріна беремо лише його операції.
+  var okxShotTarget = null;
+  function okxShotButton(key, d){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'part-link okx-shot-btn';
     b.textContent = okxShotBusy || '+ скрін';
     b.disabled = !!okxShotBusy;
-    b.onclick = function(){ var inp = $('okx-shot-input'); inp.value = ''; inp.click(); };
+    b.onclick = function(){ okxShotTarget = { key: key, d: d }; var inp = $('okx-shot-input'); inp.value = ''; inp.click(); };
     return b;
+  }
+  // Прибрати/повернути вже додану операцію OKX (і від «Команд», і зі скріна).
+  async function toggleOkxTx(r){
+    var raw = localGet(r.k);
+    if (raw === null) return;
+    var next = r.removed ? raw.replace(/^x:/, '') : 'x:' + raw;
+    await storage.set(r.k, next);
+    await applyOkx();
+    render();
+  }
+  // Вікно перевірки: кожну суму можна виправити, операцію — прибрати хрестиком.
+  // Прибрані теж зберігаються (з позначкою), щоб повторний скрін їх не вернув.
+  function okxReviewModal(title, entries, note, onSave){
+    var overlay = document.getElementById('app-modal-overlay');
+    var box = document.getElementById('app-modal-message');
+    var okBtn = document.getElementById('app-modal-ok');
+    var cancelBtn = document.getElementById('app-modal-cancel');
+    box.textContent = '';
+    var h = document.createElement('div'); h.style.cssText = 'font-weight:600; margin-bottom:var(--sp-2); white-space:normal;'; h.textContent = title; box.appendChild(h);
+    function refresh(){
+      var n = entries.filter(function(e){ return !e.off; }).length;
+      okBtn.textContent = n ? 'Додати ' + n : 'Зберегти';
+    }
+    entries.forEach(function(e){
+      var row = document.createElement('div'); row.className = 'okx-rev-row';
+      var name = document.createElement('span'); name.className = 'okx-rev-name';
+      name.textContent = (e.it.value < 0 ? '↩ ' : '') + e.it.merchant + (e.it.pending ? ' · pending' : '');
+      var cur = document.createElement('span'); cur.className = 'okx-rev-cur';
+      cur.textContent = e.it.cur === 'UAH' ? '₴' : (e.it.cur === 'EUR' ? '€' : '$');
+      var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
+      inp.value = Math.abs(e.it.value).toFixed(2).replace('.', ',');
+      inp.oninput = function(){
+        var v = evalExpr(normalizeExpr(inp.value.replace(/-/g, '')));
+        e.edited = v;
+      };
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-x'; x.textContent = '✕';
+      x.setAttribute('aria-label', 'Прибрати операцію');
+      x.onclick = function(){
+        e.off = !e.off;
+        row.classList.toggle('is-off', e.off);
+        x.textContent = e.off ? '↺' : '✕';
+        x.setAttribute('aria-label', e.off ? 'Повернути операцію' : 'Прибрати операцію');
+        refresh();
+      };
+      row.appendChild(name); row.appendChild(inp); row.appendChild(cur); row.appendChild(x);
+      box.appendChild(row);
+    });
+    if (note){ var nt = document.createElement('div'); nt.className = 'okx-rev-note'; nt.textContent = note; box.appendChild(nt); }
+    refresh();
+    okBtn.classList.remove('btn-danger');
+    function cleanup(){ okBtn.onclick = null; cancelBtn.onclick = null; okBtn.textContent = 'OK'; }
+    okBtn.onclick = function(){ cleanup(); closeModal(overlay); onSave(entries); };
+    cancelBtn.onclick = function(){ cleanup(); closeModal(overlay); };
+    openModal(overlay, { focusEl: cancelBtn });
   }
   async function importOkxShots(files){
     try {
@@ -1864,38 +1935,51 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         }
       } finally { worker.terminate(); }
       setOkxShotBusy('');
+      var tgt =okxShotTarget || { key: TODAY_KEY, d: TODAY_DAY };
+      var dayLabel = new Date(Number(tgt.key.slice(0, 4)), Number(tgt.key.slice(5, 7)) - 1, tgt.d)
+        .toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+      var dayItems = items.filter(function(it){ return monthKeyOf(new Date(it.y, it.m, it.d)) === tgt.key && it.d === tgt.d; });
+      var otherDays = items.length - dayItems.length;
+      if (!items.length){
+        alertModal('На скріні не знайшлося операцій. Потрібен скрін розділу Pay → Activity у застосунку OKX, де видно суми й дати.');
+        return;
+      }
       // Однакові операції (той самий день, магазин, сума) нумеруємо в межах
       // скріна — так дві оплати по ₴5 у WFP лишаються двома, а повторний
       // імпорт того ж скріна дає ті самі ключі й нічого не дублює.
       var seen = {}, fresh = [], dup = 0;
-      items.forEach(function(it){
+      dayItems.forEach(function(it){
         var base = okxShotKey(it, 0);
         seen[base] = (seen[base] || 0) + 1;
         var key = okxShotKey(it, seen[base]);
         if (localGet(key) !== null) dup++;
         else fresh.push({ key: key, it: it });
       });
-      if (!items.length){
-        alertModal('На скріні не знайшлося операцій. Потрібен скрін розділу Pay → Activity у застосунку OKX, де видно суми й дати.');
+      if (!dayItems.length){
+        alertModal('За ' + dayLabel + ' на скріні операцій немає' + (otherDays ? ' (є ' + otherDays + ' за інші дні — їх додавайте кнопкою «+ скрін» біля відповідного дня)' : '') + '.');
         return;
       }
       if (!fresh.length){
-        alertModal('Усі операції з цього скріна (' + items.length + ') вже додано раніше.');
+        alertModal('Усі операції за ' + dayLabel + ' з цього скріна (' + dayItems.length + ') вже додано раніше.');
         return;
       }
-      var msg = 'Нових операцій: ' + fresh.length + '\n\n' +
-        fresh.map(function(x){ return fmtOkxShotItem(x.it) + (x.it.pending ? ' (pending)' : ''); }).join('\n') +
-        (dup ? '\n\nВже були раніше: ' + dup + '.' : '') +
-        (skipped ? '\nПропущено переказів і поповнень: ' + skipped + '.' : '') +
-        '\n\nПеревірте суми — розпізнавання могло помилитись.';
-      confirmModal(msg, async function(){
+      var notes = [];
+      if (dup) notes.push('Вже додано раніше: ' + dup + '.');
+      if (skipped) notes.push('Перекази й поповнення пропущено.');
+      if (otherDays) notes.push('Операції інших днів (' + otherDays + ') не беру — для них «+ скрін» біля потрібного дня.');
+      notes.push('Перевірте суми: розпізнавання могло помилитись. ✕ — прибрати операцію (напр. оплатили за когось і гроші повернули).');
+      okxReviewModal('OKX за ' + dayLabel + ' — нових операцій: ' + fresh.length, fresh, notes.join(' '), async function(entries){
         setOkxShotBusy('зберігаю…');
         try {
-          for (var i = 0; i < fresh.length; i++) await storage.set(fresh[i].key, okxShotValue(fresh[i].it));
+          for (var i = 0; i < entries.length; i++){
+            var e = entries[i], it = e.it;
+            if (e.edited != null && e.edited > 0) it = Object.assign({}, it, { value: (it.value < 0 ? -1 : 1) * e.edited });
+            await storage.set(e.key, (e.off ? 'x:' : '') + okxShotValue(it));
+          }
           await applyOkx();
         } finally { setOkxShotBusy(''); }
         render();
-      }, { okText: 'Додати ' + fresh.length });
+      });
     } catch(e){
       setOkxShotBusy('');
       alertModal('Не вдалося розпізнати скрін (' + (e && e.message ? e.message : e) + '). Для першого запуску потрібен інтернет — завантажується модуль розпізнавання.');
@@ -1967,7 +2051,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         var dt = new Date(r.t * 1000);
         it.innerHTML = '<span class="mono-tx-time">' + (r.shot ? 'скрін' : pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())) + '</span>' +
           '<span class="mono-tx-desc"></span><span class="mono-tx-amt">' + (r.amt > 0 ? '+' : '−') + fmtMoneyExact(Math.abs(r.amt)) + '</span>';
-        it.querySelector('.mono-tx-desc').textContent = r.desc + (r.reason ? ' · ' + r.reason + (r.counted || /не врахован/.test(r.reason) ? '' : ', не враховано') : '');
+        it.querySelector('.mono-tx-desc').textContent = r.desc + (r.reason ? ' · ' + r.reason + (r.counted || r.removed || /не врахован/.test(r.reason) ? '' : ', не враховано') : '');
+        if (cfg.onRemoveTx && r.k){
+          var x = document.createElement('button'); x.type = 'button'; x.className = 'tx-x';
+          x.textContent = r.removed ? '↺' : '✕';
+          x.setAttribute('aria-label', r.removed ? 'Повернути операцію' : 'Прибрати операцію');
+          x.onclick = function(){ cfg.onRemoveTx(r); };
+          it.appendChild(x);
+        }
         list.appendChild(it);
       });
       toggle.onclick = function(){
@@ -1984,7 +2075,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     if (cfg.extra){
       meta.appendChild(document.createTextNode(meta.childNodes.length ? ' · ' : ''));
-      meta.appendChild(cfg.extra());
+      meta.appendChild(cfg.extra(cfg.key, cfg.d));
     }
     if (!p.legacy && changed){
       var back = document.createElement('button'); back.type = 'button'; back.className = 'part-link';
@@ -2034,7 +2125,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       onChange: function(v){ mono = v; updateDelta(); } }));
     block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'okx', label: 'OKX',
       connected: true, connectHint: '',
-      extra: okxShotButton,
+      extra: okxShotButton, onRemoveTx: toggleOkxTx,
       onChange: function(v){ okx = v; updateDelta(); } }));
 
     // ---- Інші: усе решта, вручну (з калькулятором).
