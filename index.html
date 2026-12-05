@@ -202,6 +202,41 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hero-head { padding: var(--sp-4) var(--sp-5); }
 .hero-panel { background: var(--surface-2); border-top: var(--bw) solid var(--border); padding: var(--sp-4) var(--sp-5) var(--sp-5); }
 .hero-panel .metric-block { margin-bottom: 0; }
+/* ---- Картка «Сьогодні» v42: головне число — скільки ЩЕ можна. */
+.hero-kicker { font-size: var(--fs-sm); color: var(--text-secondary); margin-top: var(--sp-3); }
+.hero-bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-top: var(--sp-3); }
+.hero-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s, background 0.3s; }
+.hero-bar.is-over > i { background: var(--danger); }
+.hero-caption { display: flex; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.hero-caption b { color: var(--text-primary); font-weight: 600; }
+/* ---- Джерела витрат: згрупований список (Mono / OKX / Інші), рядки однакової висоти. */
+.src-list { background: var(--surface-1); border: var(--bw) solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.src + .src { border-top: var(--bw) solid var(--border); }
+.src-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 64px; padding: 0 var(--sp-2) 0 var(--sp-4); }
+.src-main { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: none; border: none; padding: 0; text-align: left; font-family: inherit; color: inherit; cursor: pointer; }
+.src-main:disabled { cursor: default; }
+.src-name { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); }
+.src-name .chev { color: var(--text-muted); transition: transform 0.15s; }
+.src.is-open .src-name .chev { transform: rotate(180deg); }
+.src-sub { font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-sub.is-warn { color: var(--warn-text); }
+.src-amt { flex-shrink: 0; display: flex; align-items: center; height: var(--tap); border-radius: var(--r-md); padding: 0 var(--sp-2); border: var(--bw) solid transparent; transition: border-color 0.15s, background 0.15s; }
+.src-amt:focus-within { border-color: var(--accent); background: var(--surface-0); }
+.src-amt input { width: 104px; border: none; background: transparent; text-align: right; font-family: inherit; font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; padding: 0; }
+.src-amt input:focus { outline: none; }
+.src-amt input::placeholder { color: var(--text-muted); font-weight: 500; }
+.src-amt .u { margin-left: 4px; color: var(--text-muted); font-size: var(--fs-md); }
+.src-amt.is-field { background: var(--surface-0); border-color: var(--border-strong); }
+.src-amt.is-neg input { color: var(--accent-text); }
+.src-act { flex-shrink: 0; width: var(--tap); height: var(--tap); display: flex; align-items: center; justify-content: center; }
+.src-act .pill-icon-btn { margin: 0; width: 40px; height: 40px; }
+.src-sign { width: 40px; height: 40px; border-radius: var(--r-md); border: none; background: var(--surface-2); color: var(--text-secondary); font-family: inherit; font-size: var(--fs-lg); cursor: pointer; }
+.src-sign.is-on { color: var(--accent-text); }
+.src-ops { padding: 0 var(--sp-4) var(--sp-2); background: var(--surface-1); }
+.src-ops .tx-row:last-child { border-bottom: none; }
+.src-restore { display: block; width: 100%; min-height: var(--tap); text-align: left; background: none; border: none; border-bottom: var(--bw) solid var(--border); padding: 0; font-family: inherit; font-size: var(--fs-sm); color: var(--accent-text); cursor: pointer; }
+.src-wait { padding: 0 var(--sp-4) var(--sp-2); font-size: var(--fs-xs); color: var(--text-muted); }
+.hero-reset { display: block; margin: var(--sp-3) auto 0; min-height: var(--tap-sm); padding: 0 var(--sp-3); background: none; border: none; color: var(--text-muted); font-family: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .part-block { margin-bottom: var(--sp-3); }
 .part-row { display: flex; flex-direction: column; gap: var(--sp-2); }
 /* flex:1 у вертикальному контейнері стискав поле до висоти вмісту (30px);
@@ -427,7 +462,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v41.1 · Mono автоматично лише за сьогодні</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v42 · нова картка «Сьогодні»</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2204,84 +2239,105 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     return it;
   }
-  function buildAutoPart(cfg){
-    var p = cfg.parts, f = cfg.field;
-    var val = p[f], manual = p[f + 'Manual'], autoV = p[f + 'Auto'], tx = p[f + 'Tx'];
-    var wrap = document.createElement('div'); wrap.className = 'part-block';
-    var row = document.createElement('div'); row.className = 'part-row';
-    var lbl = document.createElement('span'); lbl.className = 'part-label'; lbl.textContent = cfg.label;
-    var box = document.createElement('div'); box.className = 'stepper-pill part-pill';
-    var input = document.createElement('input'); input.className = 'pill-input'; input.type = 'text';
-    input.inputMode = 'decimal'; input.enterKeyHint = 'done'; input.autocomplete = 'off';
-    input.placeholder = cfg.connected ? '—' : 'вручну';
-    // Кома й копійки, як у банку: 639.5 → "639,50" (поле приймає і крапку, і кому).
-    input.value = val === null ? '' : (val % 1 ? val.toFixed(2) : String(val)).replace('.', ',');
-    var unit = document.createElement('span'); unit.className = 'stepper-unit'; unit.textContent = '₴';
-    box.appendChild(input); box.appendChild(unit);
-    if (cfg.pillAction){ box.classList.add('has-action'); box.appendChild(cfg.pillAction(cfg.key, cfg.d)); }
-    row.appendChild(lbl); row.appendChild(box);
-    wrap.appendChild(row);
+  // ---- Рядок джерела витрат (Mono / OKX / Інші) у згрупованому списку ----
+  // Ліворуч назва й підпис (тап — розгорнути операції), праворуч сума, яку
+  // можна правити просто тапом, і кнопка дії (скрін OKX, підтягнути Mono, ±).
+  function fmtAmtInput(v){ return v === null || v === undefined ? '' : (v % 1 ? Number(v).toFixed(2) : String(v)).replace('.', ','); }
+  function buildSource(cfg){
+    var src = document.createElement('div'); src.className = 'src';
+    var row = document.createElement('div'); row.className = 'src-row';
+    var tx = cfg.tx || [];
+    var main = document.createElement('button'); main.type = 'button'; main.className = 'src-main';
+    var name = document.createElement('span'); name.className = 'src-name';
+    name.appendChild(document.createTextNode(cfg.label));
+    var hasOps = tx.length > 0 || !!cfg.restore;
+    if (hasOps){ var ch = document.createElement('span'); ch.innerHTML = ICON_CHEV; name.appendChild(ch.firstChild); }
+    var sub = document.createElement('span'); sub.className = 'src-sub' + (cfg.subWarn ? ' is-warn' : ''); sub.textContent = cfg.sub || '';
+    main.appendChild(name); if (cfg.sub) main.appendChild(sub);
+    row.appendChild(main);
+
+    var amt = document.createElement('label'); amt.className = 'src-amt' + (cfg.isField ? ' is-field' : '');
+    var input = document.createElement('input'); input.type = 'text'; input.inputMode = 'decimal'; input.enterKeyHint = 'done';
+    input.autocomplete = 'off'; input.spellcheck = false; input.className = cfg.inputClass || 'src-input';
+    input.placeholder = cfg.placeholder || '—';
+    input.value = fmtAmtInput(cfg.value);
+    input.setAttribute('aria-label', cfg.label + ', сума');
+    var u = document.createElement('span'); u.className = 'u'; u.textContent = '₴';
+    amt.appendChild(input); amt.appendChild(u);
+    if (cfg.value !== null && cfg.value < 0) amt.classList.add('is-neg');
     input.oninput = function(){
       var norm = normalizeExpr(input.value).replace(/\+/g, '');
       if (norm !== input.value) input.value = norm;
       var v = evalExpr(input.value);
-      // Ручна правка "закріплює" значення: наступне автооновлення його не
-      // перезапише (повернути автоматичне можна кнопкою нижче). Очищене поле —
-      // навпаки, повертає автоматичне.
-      var patch = {};
-      if (v === null){ patch[f] = autoV; patch[f + 'Manual'] = false; }
-      else { patch[f] = v; patch[f + 'Manual'] = true; }
-      setDayParts(cfg.key, cfg.d, patch);
-      cfg.onChange(v);
+      amt.classList.toggle('is-neg', v !== null && v < 0);
+      cfg.onInput(v);
     };
-    input.onfocus = function(){ input.select(); };
+    input.onfocus = function(){ try { input.select(); } catch(e){} };
     input.onblur = function(){ render(); };
     input.addEventListener('keydown', function(e){ if (e.key === 'Enter') input.blur(); });
+    row.appendChild(amt);
 
-    var meta = document.createElement('div'); meta.className = 'part-meta';
-    var counted = tx.filter(function(r){ return r.counted; }).length;
-    var changed = manual && autoV !== null && autoV !== val;
-    if (p.legacy && cfg.legacyHint) meta.textContent = cfg.legacyHint;
-    else if (p.legacy) meta.textContent = '';
-    else if (changed) meta.textContent = 'змінено вручну';
-    else if (!tx.length && !cfg.connected) meta.textContent = cfg.connectHint;
-    else if (!tx.length && !cfg.pillAction) meta.textContent = 'операцій немає';
-    if (meta.textContent) wrap.appendChild(meta);
-    if (f === 'mono'){
-      var wait = document.createElement('div'); wait.className = 'part-meta mono-pull-wait'; wait.dataset.id = cfg.key + ':' + cfg.d; wait.style.display = 'none';
-      wrap.appendChild(wait);
+    var act = document.createElement('div'); act.className = 'src-act';
+    if (cfg.action) act.appendChild(cfg.action);
+    row.appendChild(act);
+    src.appendChild(row);
+
+    if (cfg.waitId){
+      var wait = document.createElement('div'); wait.className = 'src-wait mono-pull-wait'; wait.dataset.id = cfg.waitId; wait.style.display = 'none';
+      src.appendChild(wait);
     }
-    if (tx.length && !p.legacy){
-      var listId = cfg.key + ':' + cfg.d + ':' + f;
-      var removedN = tx.filter(function(r){ return r.removed; }).length;
-      var skippedN = tx.length - counted - removedN;
-      var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tx-toggle';
-      toggle.innerHTML = '<span></span>' + ICON_CHEV;
-      toggle.firstChild.textContent = counted + ' ' + pluralizeOps(counted) + (removedN ? ' · ' + removedN + ' прибрано' : '') + (skippedN ? ' · ' + skippedN + ' не враховано' : '');
-      var list = document.createElement('div'); list.className = 'mono-tx';
+    if (hasOps){
+      var listId = cfg.key + ':' + cfg.d + ':' + cfg.field;
+      var ops = document.createElement('div'); ops.className = 'src-ops';
+      if (cfg.restore){
+        var back = document.createElement('button'); back.type = 'button'; back.className = 'src-restore';
+        back.textContent = '↺ Повернути автоматичне — ' + fmtMoneyExact(cfg.restore.value);
+        back.onclick = cfg.restore.onClick;
+        ops.appendChild(back);
+      }
+      tx.forEach(function(r){ ops.appendChild(buildTxRow(cfg.txCfg, r)); });
       var setOpen = function(open){
-        list.style.display = open ? 'block' : 'none';
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        ops.style.display = open ? '' : 'none';
+        src.classList.toggle('is-open', open);
+        main.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open) openTxLists[listId] = true; else delete openTxLists[listId];
       };
       setOpen(!!openTxLists[listId]);
-      toggle.onclick = function(){ setOpen(list.style.display === 'none'); };
-      tx.forEach(function(r){ list.appendChild(buildTxRow(cfg, r)); });
-      wrap.appendChild(toggle);
-      wrap.appendChild(list);
+      main.onclick = function(){ setOpen(ops.style.display === 'none'); };
+      src.appendChild(ops);
+    } else {
+      // Без операцій тап по назві просто ставить курсор у суму.
+      main.onclick = function(){ input.focus(); };
     }
-    if (!p.legacy && changed){
-      var back = document.createElement('button'); back.type = 'button'; back.className = 'part-link';
-      back.textContent = '↺ повернути автоматичне (' + fmtMoneyExact(autoV) + ')';
-      back.onclick = function(){
-        var patch = {}; patch[f] = autoV; patch[f + 'Manual'] = false;
-        setDayParts(cfg.key, cfg.d, patch); render();
-      };
-      wrap.appendChild(back);
-    }
-    return wrap;
+    return src;
   }
-
+  // Підпис під назвою джерела: кількість операцій або що робити далі.
+  function srcOpsSub(tx){
+    var counted = tx.filter(function(r){ return r.counted; }).length;
+    var removed = tx.filter(function(r){ return r.removed; }).length;
+    return counted + ' ' + pluralizeOps(counted) + (removed ? ' · ' + removed + ' прибрано' : '');
+  }
+  function buildAutoSource(key, d, parts, f, label, extra){
+    var val = parts[f], manual = parts[f + 'Manual'], autoV = parts[f + 'Auto'], tx = parts[f + 'Tx'];
+    var changed = !parts.legacy && manual && autoV !== null && autoV !== val;
+    var sub;
+    if (parts.legacy) sub = '';
+    else if (changed) sub = 'змінено вручну';
+    else if (tx.length) sub = srcOpsSub(tx);
+    else sub = extra.emptySub || '';
+    return buildSource({ key: key, d: d, field: f, label: label, value: val, sub: sub,
+      tx: parts.legacy ? [] : tx, txCfg: extra.txCfg, action: extra.action, waitId: extra.waitId,
+      restore: changed ? { value: autoV, onClick: function(){ var pt = {}; pt[f] = autoV; pt[f + 'Manual'] = false; setDayParts(key, d, pt); render(); } } : null,
+      onInput: function(v){
+        // Ручна правка "закріплює" суму від автооновлення; очищене поле —
+        // повертає автоматичне.
+        var pt = {};
+        if (v === null){ pt[f] = autoV; pt[f + 'Manual'] = false; }
+        else { pt[f] = v; pt[f + 'Manual'] = true; }
+        setDayParts(key, d, pt);
+        extra.onChange(pt[f]);
+      } });
+  }
   function dayMetricRow(key, d, calc, opts){
     opts = opts || {};
     var m = ensureMonth(key);
@@ -2302,6 +2358,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var deltaEl = document.createElement('div'); deltaEl.className = 'delta'; deltaEl.style.display = 'none';
     function updateDelta(){
       var val = partsTotal(mono, okx, other);
+      if (opts.onTotal) opts.onTotal(val);
       if (val === null){ deltaEl.style.display = 'none'; return; }
       var diff = plan - val;
       deltaEl.className = 'delta ' + (diff >= 0 ? 'delta-good' : 'delta-bad');
@@ -2312,25 +2369,33 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       deltaEl.style.display = '';
     }
 
-    block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'mono', label: 'Mono',
-      connected: !!monoToken(), pillAction: monoToken() && !parts.legacy && isPastDay(key, d) ? monoPullButton : null, connectHint: 'автозаповнення: підключи Монобанк у Налаштуваннях',
-      legacyHint: 'день внесено однією сумою раніше — вона в «Інші»',
-      onRemoveTx: toggleMonoTx(key, d), onEditTx: editMonoTx(key, d),
-      txOriginal: function(r){ return { value: r.amt, cur: 'UAH' }; },
+    var list = document.createElement('div'); list.className = 'src-list';
+    var past = isPastDay(key, d);
+    list.appendChild(buildAutoSource(key, d, parts, 'mono', 'Mono', {
+      action: monoToken() && !parts.legacy && past ? monoPullButton(key, d) : null,
+      waitId: key + ':' + d,
+      emptySub: !monoToken() ? 'не підключено' : (past ? 'підтягни кнопкою праворуч' : 'операцій ще немає'),
+      txCfg: { onRemoveTx: toggleMonoTx(key, d), onEditTx: editMonoTx(key, d), txOriginal: function(r){ return { value: r.amt, cur: 'UAH' }; } },
       onChange: function(v){ mono = v; updateDelta(); } }));
-    block.appendChild(buildAutoPart({ key: key, d: d, parts: parts, field: 'okx', label: 'OKX',
-      connected: true, connectHint: '',
-      pillAction: okxShotButton, onRemoveTx: toggleOkxTx, onEditTx: editOkxTx, txOriginal: okxTxOriginal,
+    list.appendChild(buildAutoSource(key, d, parts, 'okx', 'OKX', {
+      action: okxShotButton(key, d),
+      emptySub: 'додай скрін кнопкою праворуч',
+      txCfg: { onRemoveTx: toggleOkxTx, onEditTx: editOkxTx, txOriginal: okxTxOriginal },
       onChange: function(v){ okx = v; updateDelta(); } }));
-
-    // ---- Інші: усе решта, вручну (з калькулятором).
-    var otherLbl = document.createElement('div'); otherLbl.className = 'part-label part-label-top'; otherLbl.textContent = 'Інші';
-    block.appendChild(otherLbl);
-    var stepperRow = document.createElement('div'); stepperRow.className = 'stepper-row-wrap';
-    var pill = stepperPill(other, function(v){ other = v; setDayParts(key, d, { other: v }); updateDelta(); }, function(){ render(); }, { withDone: true });
-    stepperRow.appendChild(pill);
-    block.appendChild(stepperRow);
-    block.appendChild(deltaEl);
+    // Інші — єдине поле, яке вводять вручну щодня; ± — для повернень (на
+    // числовій клавіатурі iOS мінуса немає).
+    var signBtn = document.createElement('button'); signBtn.type = 'button'; signBtn.className = 'src-sign' + (other !== null && other < 0 ? ' is-on' : '');
+    signBtn.textContent = '±';
+    signBtn.setAttribute('aria-label', 'Змінити знак суми «Інші» (повернення)');
+    signBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });
+    signBtn.onclick = function(){ if (other === null || other === 0) return; setDayParts(key, d, { other: -other }); render(); };
+    list.appendChild(buildSource({ key: key, d: d, field: 'other', label: 'Інші', value: other, isField: true,
+      inputClass: 'src-input pill-input', placeholder: '0',
+      sub: parts.legacy ? 'одна сума за день' : 'готівка, інші картки',
+      action: signBtn,
+      onInput: function(v){ other = v; setDayParts(key, d, { other: v }); updateDelta(); } }));
+    block.appendChild(list);
+    if (!opts.hideLabel) block.appendChild(deltaEl);
     updateDelta();
 
     // Кнопки "план дня" і "+ нотатка" прибрані за проханням Іллі. Нотатки,
@@ -2501,51 +2566,56 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     // Позитивне підкріплення послідовності — окремо від бейджа темпу (той
     // порівнює накопичену суму, стрік — про безперервність дисципліни день у день).
+    // Стрік — тихим текстом у підписі під смугою (не другим бейджем: два
+    // бейджі не влазили в рядок з датою й переносились).
     var streak = computeStreak(calc, m);
-    if (streak >= 2){
-      var streakBadge = document.createElement('span'); streakBadge.className = 'badge badge-ok';
-      streakBadge.textContent = streak + ' ' + pluralizeDays(streak) + ' поспіль у плані';
-      badgeWrap.appendChild(streakBadge);
-    }
     r1.appendChild(badgeWrap);
     head.appendChild(r1);
 
-    var planRow = document.createElement('div');
-    planRow.style.cssText = 'display:flex; align-items:baseline; gap:var(--sp-2); margin-top:var(--sp-3); flex-wrap:wrap;';
-    var num = document.createElement('span'); num.className = 'hero-num';
-    // Червоний і коли ліміт уже від'ємний (місяць у перевитраті), навіть поки
-    // сьогодні нічого не введено, — не лише коли сьогоднішня витрата його перевищила.
-    num.style.cssText = 'font-size:var(--fs-display); color:' + ((isOver || plan < 0) ? C_DANGER : 'var(--text-primary)') + ';';
-    num.textContent = fmtUAH(plan);
-    planRow.appendChild(num);
-    var sub = document.createElement('span'); sub.style.cssText = 'font-size:var(--fs-sm); color:var(--text-secondary);';
-    sub.textContent = 'ліміт';
-    planRow.appendChild(sub);
-    head.appendChild(planRow);
+    // Головне число — скільки ЩЕ можна витратити сьогодні (а не сам ліміт):
+    // саме це питання людина ставить, відкриваючи застосунок. Під ним —
+    // смуга прогресу й "витрачено X з Y". Оновлюється наживо під час вводу.
+    var kicker = document.createElement('div'); kicker.className = 'hero-kicker';
+    var num = document.createElement('div'); num.className = 'hero-num'; num.style.fontSize = 'var(--fs-display)'; num.style.marginTop = '2px';
+    var bar = document.createElement('div'); bar.className = 'hero-bar'; bar.setAttribute('aria-hidden', 'true');
+    var barFill = document.createElement('i'); bar.appendChild(barFill);
+    var caption = document.createElement('div'); caption.className = 'hero-caption';
+    var capL = document.createElement('span'), capR = document.createElement('span');
+    caption.appendChild(capL); caption.appendChild(capR);
+    head.appendChild(kicker); head.appendChild(num); head.appendChild(bar); head.appendChild(caption);
+    function paintTop(spent){
+      var s0 = spent === null ? 0 : spent;
+      var left = plan - s0;
+      var over = left < 0;
+      card.classList.toggle('is-over', over);
+      kicker.textContent = plan <= 0 && spent === null ? 'Ліміт на сьогодні вичерпано' : (over ? 'Понад ліміт' : 'Можна ще витратити');
+      num.textContent = fmtUAH(Math.abs(left));
+      num.style.color = over || plan <= 0 ? C_DANGER : 'var(--text-primary)';
+      var pct = plan > 0 ? Math.max(0, Math.min(1, s0 / plan)) : 1;
+      barFill.style.width = (pct * 100) + '%';
+      bar.classList.toggle('is-over', over || plan <= 0);
+      capL.innerHTML = spent === null ? 'Ліміт <b>' + fmtUAH(plan) + '</b> · ще нічого не витрачено'
+        : 'Витрачено <b>' + fmtMoneyExact(s0) + '</b> з ' + fmtUAH(plan);
+      capR.textContent = streak >= 2 ? streak + ' ' + pluralizeDays(streak) + ' у плані' : '';
+    }
+    paintTop(actual);
     card.appendChild(head);
 
-    // ---- Нижня зона: окрема темніша панель вводу.
+    // ---- Нижня зона: джерела витрат (Mono / OKX / Інші).
     var panel = document.createElement('div'); panel.className = 'hero-panel';
-    var plabel = document.createElement('div'); plabel.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-2);';
-    var plabelText = document.createElement('span'); plabelText.className = 'metric-label'; plabelText.textContent = 'Витрачено сьогодні';
-    plabel.appendChild(plabelText);
-    // "Скинути" — рідка й небезпечна дія, тож тихий текст без рамки, а не
-    // повноцінна кнопка. Видимий підпис лишаємо: на тачскріні title не показується.
-    var resetBtn = document.createElement('button'); resetBtn.type = 'button';
-    resetBtn.style.cssText = 'background:none; border:none; padding:var(--sp-2) 0 var(--sp-2) var(--sp-3); color:var(--text-muted); font-family:inherit; font-size:var(--fs-sm); cursor:pointer;';
-    resetBtn.title = 'Скинути витрату сьогодні'; resetBtn.setAttribute('aria-label', 'Скинути витрату сьогодні');
-    resetBtn.textContent = 'скинути';
+    panel.appendChild(dayMetricRow(TODAY_KEY, TODAY_DAY, calc, { hideLabel: true, onTotal: paintTop }));
+    // "Скинути" — рідка й небезпечна дія: тихий текст унизу, з підтвердженням.
+    var resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'hero-reset';
+    resetBtn.textContent = 'Скинути витрати за сьогодні';
     resetBtn.onclick = function(){
-      confirmModal('Скинути введену витрату за сьогодні?', function(){
+      confirmModal('Скинути всі витрати за сьогодні (Mono, OKX та Інші)?', function(){
         var mm = ensureMonth(TODAY_KEY);
         delete mm.days[TODAY_DAY];
         saveMonth(TODAY_KEY);
         render();
-      });
+      }, { okText: 'Скинути', danger: true });
     };
-    plabel.appendChild(resetBtn);
-    panel.appendChild(plabel);
-    panel.appendChild(dayMetricRow(TODAY_KEY, TODAY_DAY, calc, { hideLabel: true }));
+    if (actual !== null) panel.appendChild(resetBtn);
     card.appendChild(panel);
 
     // Прибрано з hero-картки повністю (за проханням користувача) — ця
