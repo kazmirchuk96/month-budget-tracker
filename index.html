@@ -296,6 +296,29 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .delta { font-size: var(--fs-xs); margin-top: var(--sp-1); }
 .delta-good { color: var(--accent-text); }
 .delta-bad { color: var(--warn-text); }
+.mp-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+.mp-day { font-size: var(--fs-sm); color: var(--text-secondary); }
+.mp-main { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: 2px; }
+:root { --fs-xl-num: 34px; }
+.mp-bar { position: relative; height: 8px; border-radius: 4px; background: var(--surface-3); margin-top: var(--sp-3); overflow: visible; }
+.mp-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; }
+.mp-bar i.spent { background: var(--accent); z-index: 2; }
+.mp-bar i.proj { background: color-mix(in srgb, var(--accent) 35%, transparent); z-index: 1; }
+.mp-bar.is-over i.spent { background: var(--danger); }
+.mp-bar.is-over i.proj { background: color-mix(in srgb, var(--danger) 35%, transparent); }
+.mp-bar b.now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); border-radius: 1px; z-index: 3; }
+.mp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--sp-4) 0 var(--sp-5); border: var(--bw) solid var(--border); border-radius: var(--r-lg); background: var(--surface-2); }
+.mp-stat { padding: var(--sp-3); min-width: 0; }
+.mp-stat + .mp-stat { border-left: var(--bw) solid var(--border); }
+.mp-stat .l { font-size: var(--fs-xs); color: var(--text-muted); }
+.mp-stat .v { font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-stat .s { font-size: var(--fs-xs); color: var(--text-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--surface-2); border: var(--bw) solid var(--border); margin-bottom: var(--sp-3); }
+.seg button { flex: 1; min-height: 38px; border: none; border-radius: 9px; background: transparent; color: var(--text-secondary); font-family: inherit; font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--surface-3); color: var(--text-primary); font-weight: 600; }
+.chart-sum { font-size: var(--fs-sm); color: var(--text-secondary); margin: 0 0 var(--sp-2); min-height: 1.3em; }
+.hero-next { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); color: var(--text-secondary); }
+.hero-next b { font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .dashboard-line { font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--lh-caption); display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1); }
 .method-hint { width: var(--tap); height: var(--tap); border-radius: 50%; border: var(--bw) solid var(--border-strong); background: transparent; color: var(--text-muted); font-family: inherit; font-size: var(--fs-xs); line-height: 1; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
 .method-hint:hover { color: var(--text-primary); border-color: var(--text-muted); }
@@ -331,7 +354,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .chart-dot-live { animation: chartDotPulse 1.8s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
 
 @media (max-width: 520px) {
-  #stat-cards { grid-template-columns: 1fr 1fr !important; }
   .card { padding: var(--sp-4); }
   .hero-head { padding: var(--sp-4); }
   .hero-panel { padding: var(--sp-4); }
@@ -344,7 +366,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   #tracker-root { max-width: 780px; }
 }
 @media (max-width: 380px) {
-  #stat-cards { grid-template-columns: 1fr !important; }
   .card { padding: var(--sp-3); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -397,17 +418,30 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   <div id="hero-wrap"></div>
 
   <div class="card" style="margin-bottom: var(--sp-5);">
-    <div class="section-label" style="font-size:var(--fs-md); margin-bottom:var(--sp-3);">Прогрес місяця</div>
-    <div id="dashboard-line" class="dashboard-line" style="margin: 0 0 var(--sp-1);"></div>
-    <div id="pace-percent-line" style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom: var(--sp-4);"></div>
-    <div id="stat-cards" style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--sp-3); margin-bottom: var(--sp-3);"></div>
-    <div id="pace-banner" style="margin-bottom: var(--sp-3);"></div>
-    <!-- Під кожним графіком — один рядок із готовим висновком. Сам по собі
-         графік вимагає міряти відстань між лініями очима; рядок відповідає
-         словами на те саме питання, заради якого на нього дивляться. -->
-    <div>
-      <div class="section-label" style="font-size:var(--fs-md); margin-bottom:0;">Витрати по днях</div>
-      <div id="chart-days-summary" style="font-size:var(--fs-sm); color:var(--text-secondary); margin:var(--sp-1) 0 var(--sp-2); min-height:1.3em;"></div>
+    <!-- v43: головне — прогноз на кінець місяця (одна відповідь «чи вкладаюсь»),
+         під ним смуга бюджету й три ключові числа; графіки — один за раз,
+         перемикачем. -->
+    <div class="mp-head">
+      <div class="section-label" style="font-size:var(--fs-md); margin:0;">Місяць</div>
+      <div id="mp-day" class="mp-day"></div>
+    </div>
+    <div id="mp-kicker" class="hero-kicker"></div>
+    <div class="mp-main">
+      <div id="mp-num" class="hero-num" style="font-size:var(--fs-xl-num);"></div>
+      <span id="mp-chip" class="badge"></span>
+    </div>
+    <div id="mp-bar" class="mp-bar" aria-hidden="true"><i class="spent"></i><i class="proj"></i><b class="now"></b></div>
+    <div id="mp-caption" class="hero-caption"></div>
+    <div id="mp-stats" class="mp-stats"></div>
+
+    <div class="seg" role="tablist" aria-label="Графік">
+      <button type="button" role="tab" data-chart="days">По днях</button>
+      <button type="button" role="tab" data-chart="month">Темп</button>
+      <button type="button" role="tab" data-chart="forecast">Прогноз</button>
+    </div>
+    <!-- Під кожним графіком — один рядок із готовим висновком. -->
+    <div class="chart-pane" data-pane="days">
+      <div id="chart-days-summary" class="chart-sum"></div>
       <div id="chart-days"></div>
       <div class="legend">
         <span><i style="background:var(--accent);"></i>у межах плану</span>
@@ -415,9 +449,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         <span><i style="background:var(--border-strong); border-radius:1px; height:3px; width:14px;"></i>план дня</span>
       </div>
     </div>
-    <div style="margin-top:var(--sp-5);">
-      <div class="section-label" style="font-size:var(--fs-md); margin-bottom:0;">Витрати проти ідеального темпу</div>
-      <div id="chart-month-summary" style="font-size:var(--fs-sm); color:var(--text-secondary); margin:var(--sp-1) 0 var(--sp-2); min-height:1.3em;"></div>
+    <div class="chart-pane" data-pane="month">
+      <div id="chart-month-summary" class="chart-sum"></div>
       <div id="chart-month"></div>
       <div class="legend">
         <span><i style="background:var(--accent);"></i>нижче темпу</span>
@@ -425,9 +458,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         <span><i style="background:var(--border-strong); border-radius:1px; height:3px; width:14px;"></i>ідеальний темп</span>
       </div>
     </div>
-    <div style="margin-top:var(--sp-5);">
-      <div class="section-label" style="font-size:var(--fs-md); margin-bottom:0;">Прогноз на кінець місяця по днях</div>
-      <div id="chart-forecast-summary" style="font-size:var(--fs-sm); color:var(--text-secondary); margin:var(--sp-1) 0 var(--sp-2); min-height:1.3em;"></div>
+    <div class="chart-pane" data-pane="forecast">
+      <div id="chart-forecast-summary" class="chart-sum"></div>
       <div id="chart-forecast"></div>
     </div>
     <!-- Тижневий чекпоінт і баланс днів — Рівень 2/3-інформація (регулярна,
@@ -441,6 +473,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     <div id="month-details" style="display:none; margin-top:var(--sp-3);">
       <div id="week-checkpoint" style="margin-bottom: var(--sp-3);"></div>
       <div id="days-balance"></div>
+      <button id="method-info" type="button" class="part-link" style="min-height:var(--tap); margin-top:var(--sp-2);">Як рахується план дня?</button>
     </div>
   </div>
 
@@ -462,7 +495,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v42 · нова картка «Сьогодні»</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v43 · новий «Прогрес місяця», «Завтра можна» в картці дня</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1694,7 +1727,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       // Явний запит людини: порожні дні, "закріплені" вручну без значення,
       // розблоковуємо (старі дні з однією сумою — ні: там Mono вже враховано).
       var m = ensureMonth(key);
-      days.forEach(function(d){ var p = dayParts(m, d); if (!p.legacy && p.mono === null && m.days[d]) m.days[d].monoManual = false; });
+      // Явний запит: день, внесений раніше однією сумою, перетворюємо на
+      // частини (сума лишається в «Інші»), і порожній Mono розблоковуємо.
+      days.forEach(function(d){
+        var p = dayParts(m, d);
+        if (p.legacy) setDayParts(key, d, {}, { noSave: true });
+        p = dayParts(m, d);
+        if (p.mono === null && m.days[d]) m.days[d].monoManual = false;
+      });
       applyMonoStatement(txs, from, to, { only: ids });
       var got = days.filter(function(d){ var p = dayParts(m, d); return p.monoTx.length > 0; }).length;
       monoPull = null;
@@ -2321,7 +2361,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var val = parts[f], manual = parts[f + 'Manual'], autoV = parts[f + 'Auto'], tx = parts[f + 'Tx'];
     var changed = !parts.legacy && manual && autoV !== null && autoV !== val;
     var sub;
-    if (parts.legacy) sub = '';
+    if (parts.legacy) sub = extra.emptySub || '';
     else if (changed) sub = 'змінено вручну';
     else if (tx.length) sub = srcOpsSub(tx);
     else sub = extra.emptySub || '';
@@ -2372,14 +2412,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var list = document.createElement('div'); list.className = 'src-list';
     var past = isPastDay(key, d);
     list.appendChild(buildAutoSource(key, d, parts, 'mono', 'Mono', {
-      action: monoToken() && !parts.legacy && past ? monoPullButton(key, d) : null,
+      action: monoToken() && past ? monoPullButton(key, d) : null,
       waitId: key + ':' + d,
-      emptySub: !monoToken() ? 'не підключено' : (past ? 'підтягни кнопкою праворуч' : 'операцій ще немає'),
+      emptySub: !monoToken() ? 'не підключено' : (past ? 'можна підтягнути' : 'операцій ще немає'),
       txCfg: { onRemoveTx: toggleMonoTx(key, d), onEditTx: editMonoTx(key, d), txOriginal: function(r){ return { value: r.amt, cur: 'UAH' }; } },
       onChange: function(v){ mono = v; updateDelta(); } }));
     list.appendChild(buildAutoSource(key, d, parts, 'okx', 'OKX', {
       action: okxShotButton(key, d),
-      emptySub: 'додай скрін кнопкою праворуч',
+      emptySub: 'додай скрін',
       txCfg: { onRemoveTx: toggleOkxTx, onEditTx: editOkxTx, txOriginal: okxTxOriginal },
       onChange: function(v){ okx = v; updateDelta(); } }));
     // Інші — єдине поле, яке вводять вручну щодня; ± — для повернень (на
@@ -2582,7 +2622,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var caption = document.createElement('div'); caption.className = 'hero-caption';
     var capL = document.createElement('span'), capR = document.createElement('span');
     caption.appendChild(capL); caption.appendChild(capR);
-    head.appendChild(kicker); head.appendChild(num); head.appendChild(bar); head.appendChild(caption);
+    // «Завтра можна» — Іллі важливо бачити одразу (раніше було заховано в
+    // банері прогресу місяця). Рахується наживо: недовитрата сьогодні
+    // переходить на завтра (computePlans).
+    var nextEl = document.createElement('div'); nextEl.className = 'hero-next';
+    head.appendChild(kicker); head.appendChild(num); head.appendChild(bar); head.appendChild(caption); head.appendChild(nextEl);
     function paintTop(spent){
       var s0 = spent === null ? 0 : spent;
       var left = plan - s0;
@@ -2597,6 +2641,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       capL.innerHTML = spent === null ? 'Ліміт <b>' + fmtUAH(plan) + '</b> · ще нічого не витрачено'
         : 'Витрачено <b>' + fmtMoneyExact(s0) + '</b> з ' + fmtUAH(plan);
       capR.textContent = streak >= 2 ? streak + ' ' + pluralizeDays(streak) + ' у плані' : '';
+      if (TODAY_DAY < calc.N){
+        var tmr = computePlans(TODAY_KEY).plans[TODAY_DAY + 1];
+        nextEl.innerHTML = '<span>Завтра можна</span><b' + (tmr < 0 ? ' style="color:' + C_DANGER + '"' : '') + '>' + fmtUAH(tmr) + '</b>';
+      } else {
+        nextEl.innerHTML = '<span>Завтра — новий місяць</span>';
+      }
     }
     paintTop(actual);
     card.appendChild(head);
@@ -2909,61 +2959,44 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     var behind = enoughData && totalSoFarUSD > expectedByNowUSD * 1.05;
     var ahead = enoughData && totalSoFarUSD < expectedByNowUSD * 0.9;
 
-    // База/день показуємо тільки коли вона розійшлась із планом сьогодні —
-    // інакше це третя копія того самого числа, що вже видно у великій цифрі
-    // картки "Сьогодні" і в підписі під нею.
-    var baseDiffers = Math.abs(calc.base - calc.plans[TODAY_DAY]) > 1;
-    var line = $('dashboard-line');
-    line.innerHTML = '';
-    var lineText = monthLabel(TODAY_KEY) + ' · день ' + TODAY_DAY + ' з ' + calc.N +
-      (baseDiffers ? (' · база ' + fmtUAH(calc.base) + '/день') : '') +
-      ' · обов\'язкові ' + fmtUAH(calc.info.mandatorySum) + ' (' + fmtUSD(calc.info.mandatorySum / m.rateUAH) + ')';
-    var lineSpan = document.createElement('span'); lineSpan.textContent = lineText;
-    line.appendChild(lineSpan);
-    var infoBtn = document.createElement('button'); infoBtn.type = 'button'; infoBtn.className = 'method-hint'; infoBtn.textContent = '?';
-    infoBtn.title = 'Як рахується план';
-    infoBtn.setAttribute('aria-label', 'Пояснення, як рахується план дня');
-    infoBtn.onclick = function(){
-      alertModal('План дня рахується так: залишок бюджету після обов\'язкових платежів рівномірно ділиться на всі дні місяця. Якщо якогось дня заощадили — надбавка додається лише до плану на НАСТУПНИЙ день. Якщо перевитратили — нестача рівномірно й назавжди знімається з планів УСІХ днів, що лишились до кінця місяця. Тому план на майбутні дні міняється в міру того, як ви вводите факт.');
-    };
-    line.appendChild(infoBtn);
-
-    // Найдіагностичніший сигнал персонального темпу — випереджає темп витрат
-    // темп часу, чи ні — раніше існував тільки як форма лінії на графіку,
-    // без словесного формулювання. Один короткий рядок робить його явним
-    // числом, не дублюючи "За місяць, $" (той каже суму, цей — частку).
-    var pctMonth = Math.round(TODAY_DAY / calc.N * 100);
-    var pctBudget = Math.round(totalSoFarUSD / (m.budgetUSD || 1) * 100);
-    $('pace-percent-line').textContent = pctMonth + '% місяця пройдено · ' + pctBudget + '% бюджету витрачено';
-
-    // Прогноз — відповідає на "якщо продовжу так само, чим закінчиться
-    // місяць" (єдине з 5 питань 5-секундного тесту головного екрана, на яке
-    // раніше не було відповіді ніде в інтерфейсі). До PACE_MIN_DAYS введених
-    // днів картка не рендериться зовсім — тим самим правилом, що й бейдж
-    // темпу, щоб не давати прогноз на шумних даних.
+    // v43: один сигнал замість трьох суперечливих. Раніше бейдж «позаду»
+    // рахував обов'язкові платежі повністю вже з 1-го дня проти «очікуваного»
+    // пропорційно днях — тож на початку місяця завжди тривожив, хоча картка
+    // «Сьогодні» казала «випереджаєш». Тепер головне — прогноз на кінець.
     var forecast = computeForecast(calc, m);
-    $('stat-cards').innerHTML =
-      statCard('Витрачено (день.)', cum.hasActual ? fmtUAH(cum.sumActual) : '—', 'з ' + fmtUAH(calc.info.discretionaryUAH) + ' на місяць', null, null) +
-      statCard('Залишилось', fmtUAH(remaining), 'на ' + (calc.N - TODAY_DAY) + ' дн.', null, null) +
-      statCard('За місяць, $', fmtUSD(totalSoFarUSD), 'ціль ' + fmtUSD(m.budgetUSD),
-        enoughData ? (behind ? 'позаду' : (ahead ? 'випереджає' : 'у графіку')) : null,
-        enoughData ? (behind ? 'badge-behind' : 'badge-ok') : null) +
-      (forecast ? statCard('Прогноз на кінець', fmtUSD(forecast.totalUSD), 'ціль ' + fmtUSD(m.budgetUSD) + ' · темп ' + forecast.windowDays + ' дн.',
-        forecast.overUnderUSD >= 0 ? 'вкладешся' : 'перевитрата',
-        forecast.overUnderUSD >= 0 ? 'badge-ok' : 'badge-behind') : '');
-
-    var banner = $('pace-banner');
-    if (behind){
-      var tomorrowPlan = TODAY_DAY < calc.N ? calc.plans[TODAY_DAY + 1] : calc.plans[TODAY_DAY];
-      banner.innerHTML = '<div class="card" style="border: var(--bw) solid color-mix(in srgb, ' + C_WARN + ' 45%, transparent); background: color-mix(in srgb, ' + C_WARN + ' 9%, var(--surface-1)); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4);">' +
-        '<div style="font-size: var(--fs-md); font-weight: 500; margin-bottom: var(--sp-1);">Темп відстає від бюджету $' + m.budgetUSD + '</div>' +
-        '<div style="font-size:var(--fs-sm); color:var(--text-secondary);">Новий орієнтир на завтра: ' + fmtUAH(tomorrowPlan) + '/день — трекер вже перерахував це, зменшивши план решти днів.</div></div>';
-    } else if (ahead && cum.hasActual){
-      banner.innerHTML = '<div class="card" style="border: var(--bw) solid color-mix(in srgb, ' + C_ACCENT + ' 45%, transparent); background: color-mix(in srgb, ' + C_ACCENT + ' 9%, var(--surface-1)); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4);">' +
-        '<div style="font-size: var(--fs-md); font-weight: 500;">Випереджаєш бюджет $' + m.budgetUSD + '</div></div>';
+    var budget = m.budgetUSD || 0;
+    $('mp-day').textContent = 'день ' + TODAY_DAY + ' з ' + calc.N;
+    $('mp-kicker').textContent = forecast ? 'Прогноз на кінець місяця' : 'Витрачено за місяць';
+    var mainUSD = forecast ? forecast.totalUSD : totalSoFarUSD;
+    var over = forecast ? forecast.overUnderUSD < 0 : totalSoFarUSD > budget;
+    var numEl = $('mp-num');
+    numEl.textContent = fmtUSD(mainUSD);
+    numEl.style.color = over ? C_DANGER : 'var(--text-primary)';
+    var chip = $('mp-chip');
+    if (forecast){
+      chip.className = 'badge ' + (over ? 'badge-behind' : 'badge-ok');
+      chip.textContent = over ? 'перевищення ' + fmtUSD(-forecast.overUnderUSD) : 'вкладешся · запас ' + fmtUSD(forecast.overUnderUSD);
     } else {
-      banner.innerHTML = '';
+      chip.className = 'badge'; chip.style.cssText = 'background:var(--surface-3); color:var(--text-muted);';
+      chip.textContent = 'прогноз — після ' + PACE_MIN_DAYS + ' днів';
     }
+    if (forecast) chip.style.cssText = '';
+    // Смуга бюджету: суцільне — уже витрачено (з обов'язковими), світліше —
+    // куди дійде за прогнозом, вертикальна риска — скільки місяця минуло.
+    var bar = $('mp-bar');
+    var pc = function(v){ return Math.max(0, Math.min(100, budget ? v / budget * 100 : 0)) + '%'; };
+    bar.querySelector('.spent').style.width = pc(totalSoFarUSD);
+    bar.querySelector('.proj').style.width = pc(forecast ? forecast.totalUSD : totalSoFarUSD);
+    bar.querySelector('.now').style.left = (TODAY_DAY / calc.N * 100) + '%';
+    bar.classList.toggle('is-over', over);
+    $('mp-caption').innerHTML = '<span>Витрачено <b>' + fmtUSD(totalSoFarUSD) + '</b> з ' + fmtUSD(budget) + '</span>' +
+      '<span>минуло ' + Math.round(TODAY_DAY / calc.N * 100) + '% місяця</span>';
+    var daysLeft = calc.N - TODAY_DAY;
+    var stat = function(l, v, sub){ return '<div class="mp-stat"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + sub + '</div></div>'; };
+    $('mp-stats').innerHTML =
+      stat('Залишилось', '<span style="color:' + (remaining < 0 ? C_DANGER : 'inherit') + '">' + fmtUAH(remaining) + '</span>', daysLeft ? 'на ' + daysLeft + ' ' + pluralizeDays(daysLeft) : 'останній день') +
+      stat('Витрачено', cum.hasActual ? fmtUAH(cum.sumActual) : '—', 'з ' + fmtUAH(calc.info.discretionaryUAH)) +
+      stat('Обов\'язкові', fmtUAH(calc.info.mandatorySum), fmtUSD(calc.info.mandatorySum / m.rateUAH));
 
     renderWeekCheckpoint(calc, m);
     renderDailyBars(calc, m);
@@ -2971,6 +3004,23 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     renderForecastChart(calc, m);
     renderDaysBalance(calc, m);
   }
+
+  // Перемикач графіків: видно один за раз; вибір пам'ятаємо на пристрої.
+  (function initChartTabs(){
+    var cur = 'days';
+    try { cur = localStorage.getItem(STORAGE_PREFIX + 'chart-tab') || 'days'; } catch(e){}
+    var btns = document.querySelectorAll('.seg [data-chart]');
+    function show(k){
+      Array.prototype.forEach.call(btns, function(b){ b.setAttribute('aria-selected', b.dataset.chart === k ? 'true' : 'false'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.chart-pane'), function(p){ p.style.display = p.dataset.pane === k ? '' : 'none'; });
+      try { localStorage.setItem(STORAGE_PREFIX + 'chart-tab', k); } catch(e){}
+    }
+    Array.prototype.forEach.call(btns, function(b){ b.onclick = function(){ show(b.dataset.chart); }; });
+    show(['days', 'month', 'forecast'].indexOf(cur) === -1 ? 'days' : cur);
+  })();
+  $('method-info').onclick = function(){
+    alertModal('План дня рахується так: залишок бюджету після обов\'язкових платежів рівномірно ділиться на всі дні місяця. Якщо якогось дня заощадили — надбавка додається лише до плану на НАСТУПНИЙ день. Якщо перевитратили — нестача рівномірно й назавжди знімається з планів УСІХ днів, що лишились до кінця місяця. Тому план на майбутні дні міняється в міру того, як ви вводите факт.');
+  };
 
   // Скільки днів цього місяця вийшло вкластися в план, а скільки — перевитратити,
   // у кількості та у відсотках від усіх днів, за якими вже є факт.
