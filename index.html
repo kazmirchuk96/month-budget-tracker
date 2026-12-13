@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49 · новий браузер не затирає дані в таблиці</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49.1 · скрін OKX: дати без пробілу після коми</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2449,7 +2449,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // символу валюти — не плутається з основною.
   function parseOkxShotText(lines){
     var amtRe = /([+\-–—−])?\s*(UAH|USD|EUR|\$|€|₴)\s*(\d[\d,\s]*(?:[.,]\d{1,2})?)/i;
-    var dateRe = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i;
+    // Пробіл після коми OCR часто губить: «Dec 12,2026» (так читались усі
+    // дати 12 грудня на скріні Іллі) — тож і кома, і пробіли необов'язкові.
+    var dateRe = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*(\d{1,2})\s*[,.]?\s*(\d{4})/i;
     var out = [], skipped = 0;
     for (var i = 0; i < lines.length; i++){
       var line = lines[i].replace(/\s+/g, ' ').trim();
