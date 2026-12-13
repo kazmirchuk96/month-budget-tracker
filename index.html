@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49.1 · скрін OKX: дати без пробілу після коми</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49.2 · спінер OKX лише біля свого дня</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2494,10 +2494,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // Стан імпорту показуємо прямо на кнопках «+ скрін» (їх може бути кілька —
   // картка «Сьогодні» й розгорнуті дні), підсумок і помилки — модалкою.
   var okxShotBusy = '';
+  // Спінер — лише на кнопці того дня, для якого розпізнаємо скрін; інші
+  // кнопки OKX на цей час просто неактивні (раніше крутились усі — Ілля).
   function paintOkxShotBtn(b){
-    b.innerHTML = okxShotBusy ? '<span class="spin"></span>' : ICON_PHOTO;
+    var mine = !!okxShotBusy && okxShotTarget && b.dataset.id === okxShotTarget.key + ':' + okxShotTarget.d;
+    b.innerHTML = mine ? '<span class="spin"></span>' : ICON_PHOTO;
     b.disabled = !!okxShotBusy;
-    b.setAttribute('aria-label', okxShotBusy ? 'Розпізнаю скрін…' : 'Додати скрін операцій OKX');
+    b.style.opacity = okxShotBusy && !mine ? '0.4' : '';
+    b.setAttribute('aria-label', mine ? 'Розпізнаю скрін…' : 'Додати скрін операцій OKX');
   }
   function setOkxShotBusy(text){
     okxShotBusy = text;
@@ -2507,6 +2511,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   var okxShotTarget = null;
   function okxShotButton(key, d){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'pill-icon-btn okx-shot-btn';
+    b.dataset.id = key + ':' + d;
     paintOkxShotBtn(b);
     // Без цього тап по іконці, коли в полі курсор, спершу знімав би фокус →
     // render() → кнопка зникала б до того, як спрацює клік.
