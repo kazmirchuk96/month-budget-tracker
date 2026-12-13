@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v48 · бюджет, менший за обов'язкові, не зберігається</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49 · новий браузер не затирає дані в таблиці</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -861,6 +861,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   async function saveLastSettings(s){
     if (syncInFlight) editedDuringSync['last-settings'] = true;
     s.updatedAt = new Date().toISOString();
+    if (getWebAppUrl()) s.syncBase = s.updatedAt;
     await storage.set('last-settings', JSON.stringify(s));
   }
 
@@ -885,6 +886,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     }
     if (syncInFlight) editedDuringSync['month:' + key] = true;
     obj.updatedAt = new Date().toISOString();
+    // Позначка «ця версія вже йшла в таблицю» — див. злиття в loadAndSync.
+    if (getWebAppUrl()) obj.syncBase = obj.updatedAt;
     showSaveStatus('Збереження…');
     try {
       var ok = await storage.set('month:' + key, JSON.stringify(obj));
@@ -970,13 +973,16 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         var localLS = null, remoteLS = null;
         try { localLS = localRawLS ? JSON.parse(localRawLS) : null; } catch(e) {}
         try { remoteLS = JSON.parse(value); } catch(e) {}
-        if (localLS && localLS.updatedAt && remoteLS && remoteLS.updatedAt){
+        // Налаштування, які ще ніколи не бачили таблиці (новий браузер) —
+        // заводські; беремо з таблиці, а не затираємо її ними.
+        if (localLS && localLS.updatedAt && remoteLS && remoteLS.updatedAt && localLS.syncBase){
           if (localLS.updatedAt >= remoteLS.updatedAt){
             if (localLS.updatedAt !== remoteLS.updatedAt) conflictDetected = true;
             return; // локальна версія новіша або та сама — не перезаписуємо
           }
         }
-        localSet('last-settings', value);
+        if (remoteLS){ remoteLS.syncBase = remoteLS.updatedAt || new Date().toISOString(); localSet('last-settings', JSON.stringify(remoteLS)); }
+        else localSet('last-settings', value);
         changed = true;
         return;
       }
@@ -992,11 +998,34 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
           var localM = null;
           try { localM = localRawM ? JSON.parse(localRawM) : null; } catch(e2) {}
           var remoteM = JSON.parse(value);
+          // Місяць, який на цьому пристрої ще ЖОДНОГО разу не зустрічався з
+          // таблицею (немає syncBase): новий браузер, іконка на екрані
+          // Домівки, очищені дані сайту. Його «свіжіша» дата нічого не важить —
+          // там заводський бюджет і кілька днів. Раніше він перемагав і
+          // затирав справжній місяць у таблиці (Ілля перевипустив токен у
+          // такій копії — і «зникла» історія). Тепер основа — версія з
+          // таблиці, а дні, внесені на пристрої, лягають зверху.
+          if (localM && !localM.syncBase && monthHasEnteredDays(remoteM)){
+            var merged = remoteM;
+            Object.keys(localM.days || {}).forEach(function(d){
+              var ld = localM.days[d];
+              if (ld && (ld.actual !== undefined && ld.actual !== null || ld.mono != null || ld.okx != null || ld.other != null || (ld.monoTx && ld.monoTx.length) || (ld.okxTx && ld.okxTx.length))) merged.days[d] = ld;
+            });
+            merged.updatedAt = new Date().toISOString();
+            merged.syncBase = merged.updatedAt;
+            var mergedRaw = JSON.stringify(merged);
+            localSet(k, mergedRaw);
+            MONTHS[k.slice('month:'.length)] = merged;
+            storage.set(k, mergedRaw);
+            changed = true;
+            return;
+          }
           if (localM && localM.updatedAt && remoteM.updatedAt && localM.updatedAt >= remoteM.updatedAt){
             if (localM.updatedAt !== remoteM.updatedAt) conflictDetected = true;
             return; // локальна версія новіша або та сама — не перезаписуємо
           }
-          localSet(k, value);
+          remoteM.syncBase = remoteM.updatedAt;
+          localSet(k, JSON.stringify(remoteM));
           MONTHS[k.slice('month:'.length)] = remoteM;
           changed = true;
         } catch(e) {}
