@@ -357,7 +357,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); max-width: calc(100% - 32px); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-3); color: var(--text-primary); font-size: var(--fs-sm); box-shadow: 0 6px 24px rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 400; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .hero-next-sub { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
-.hero-next b { font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.hero-next b { white-space: nowrap; margin-left: var(--sp-2); font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .dashboard-line { font-size: var(--fs-sm); color: var(--text-secondary); line-height: var(--lh-caption); display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1); }
 .method-hint { width: var(--tap); height: var(--tap); border-radius: 50%; border: var(--bw) solid var(--border-strong); background: transparent; color: var(--text-muted); font-family: inherit; font-size: var(--fs-xs); line-height: 1; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
 .method-hint:hover { color: var(--text-primary); border-color: var(--text-muted); }
@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49.2 · спінер OKX лише біля свого дня</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49.3 · зрозуміліше «Завтра можна»</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -3131,8 +3131,17 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         var tmrAll = computePlans(TODAY_KEY).plans[TODAY_DAY + 1];
         var leftToday = Math.max(0, plan - s0);
         var tmr = spent === null ? tmrAll : tmrAll - leftToday;
-        var extra = leftToday >= 1 ? '<small class="hero-next-sub">+' + fmtUAH(leftToday) + ', якщо сьогодні більше нічого не витратиш</small>' : '';
-        nextEl.innerHTML = '<span>Завтра можна' + extra + '</span><b' + (tmr < 0 ? ' style="color:' + C_DANGER + '"' : '') + '>' + fmtUAH(Math.max(0, tmr)) + '</b>';
+        // v49.3 (Ілля: «тут щось не зрозуміло»): показуємо як суму, а не як
+        // умову. Велике — максимум на завтра («до ₴X»), під ним — з чого він
+        // складається: те, що буде точно, + невитрачене сьогодні.
+        var sure = Math.max(0, tmr);
+        var bad = tmr < 0 ? ' style="color:' + C_DANGER + '"' : '';
+        if (leftToday >= 1){
+          nextEl.innerHTML = '<span>Завтра можна<small class="hero-next-sub">' + fmtUAH(sure) + ' точно + ' + fmtUAH(leftToday) + ' залишок сьогодні</small></span>' +
+            '<b' + bad + '>до ' + fmtUAH(sure + leftToday) + '</b>';
+        } else {
+          nextEl.innerHTML = '<span>Завтра можна</span><b' + bad + '>' + fmtUAH(sure) + '</b>';
+        }
       } else {
         nextEl.innerHTML = '<span>Завтра — новий місяць</span>';
       }
