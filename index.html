@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v49.3 · зрозуміліше «Завтра можна»</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50 · Mono сам заповнює всі дні з 5 грудня</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1968,6 +1968,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   var MONO_TRANSFER_MCC = [4829, 6012, 6050, 6051, 6211, 6536, 6537, 6538, 6540];
   var monoSyncing = false;
   function monoToken(){ return (localGet('mono-token') || '').trim(); }
+  // З якої дати Mono заповнює дні сам (YYYY-MM-DD): 5 грудня 2026, коли
+  // з'явилось автопідтягування. Дні до того Ілля вносив вручну однією сумою.
+  // Однакова на всіх пристроях (трекер одного користувача).
+  function monoAutoFrom(){ return '2026-12-05'; }
   async function monoGet(path){
     var res = await fetch(MONO_API + path, { headers: { 'X-Token': monoToken() } });
     var body = null;
@@ -2061,10 +2065,13 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var e = m.days[d];
       var hadTx = !!(e && e.monoTx && e.monoTx.length);
       var isToday = key === TODAY_KEY && d === TODAY_DAY;
-      // Фонове оновлення — СУВОРО лише сьогодні. Минулі дні (навіть ті, що Mono
-      // вже заповнював) змінюються тільки на явний запит людини: Ілля прямо
-      // заборонив будь-які автоматичні зміни минулих днів.
-      var allowed = opts.only ? (key + ':' + d) in opts.only : (!opts.auto || isToday);
+      // Фонове оновлення (v50, уточнення Іллі): автоматично — будь-який день,
+      // починаючи з дати, коли автопідтягування Mono з'явилось (monoAutoFrom,
+      // 5 грудня 2026). Дні ДО неї — лише по кнопці: їх вносили вручну до появи
+      // Mono, і автозаповнення задвоїло б витрати. Раніше тут було «лише
+      // сьогодні», і пізні вечірні покупки вже не потрапляли у вчорашній день.
+      var dayIso = key + '-' + pad2(d);
+      var allowed = opts.only ? (key + ':' + d) in opts.only : (!opts.auto || isToday || dayIso >= monoAutoFrom());
       if (!parts.legacy && allowed){
         if (list.length || hadTx){
           var rows = [];
