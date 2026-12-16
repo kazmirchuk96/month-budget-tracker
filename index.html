@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.1 · Mono: без «Load failed», чекає ліміт сам</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.2 · скрін OKX: операції більше не губляться</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1031,6 +1031,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         } catch(e) {}
       }
     });
+    // Операції OKX, що є на телефоні, але не дійшли до таблиці (обірваний
+    // зв'язок, закрита вкладка) — дошляємо по одній у фоні.
+    var missingOkx = okxLocalKeys().filter(function(k){ return !(k in remote); });
+    if (missingOkx.length) (async function(){
+      for (var mi = 0; mi < missingOkx.length; mi++) await storage.set(missingOkx[mi], localGet(missingOkx[mi]));
+    })();
     if (conflictDetected){
       setSyncBadge('⚠ виявлено розбіжність між пристроями — збережено новішу версію', true);
       pushAllLocalToRemote().then(function(){
@@ -2347,12 +2353,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     } catch(e){}
     return out.sort();
   }
-  var okxApplying = false;
+  var okxApplying = false, okxApplyAgain = false;
   // Розкладає всі збережені оплати OKX по днях: okxAuto/okxTx, а okx — лише
   // якщо його не виправляли вручну. Старі дні (внесені однією сумою до появи
   // частин) не чіпає — так само, як Mono.
   async function applyOkx(){
-    if (okxApplying) return;
+    // Уже виконується (напр. після повернення у вкладку) — не пропускаємо, а
+    // чекаємо й проганяємо ще раз, щоб підхопити щойно додані операції.
+    if (okxApplying){ okxApplyAgain = true; while (okxApplying) await new Promise(function(r){ setTimeout(r, 50); }); if (!okxApplyAgain) return; }
+    okxApplyAgain = false;
     okxApplying = true;
     try {
       var byDay = {};
@@ -2472,6 +2481,14 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   function ocrRows(data){
     var words = (data.words || []).filter(function(w){ return w.text && w.text.trim(); });
     if (!words.length) return String(data.text || '').split('\n');
+    // Колонка тексту починається там, де й дати; усе лівіше — іконка, яку OCR
+    // інколи читає як слово («TF THRASH») і псує назву магазину.
+    var mx = words.filter(function(w){ return /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?$/i.test(w.text.trim()); })
+      .map(function(w){ return w.bbox.x0; }).sort(function(a, b){ return a - b; });
+    if (mx.length >= 2){
+      var colX = mx[Math.floor(mx.length / 2)];
+      words = words.filter(function(w){ return (w.bbox.x0 + w.bbox.x1) / 2 >= colX; });
+    }
     words.sort(function(a, b){ return (a.bbox.y0 + a.bbox.y1) - (b.bbox.y0 + b.bbox.y1); });
     var rows = [];
     words.forEach(function(w){
@@ -2487,40 +2504,87 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // Рядок операції: "МАГАЗИН  -UAH1,494.22" / "+$0.66" / "Transfer  $378.59",
   // під ним "Dec 3, 2026 [• Pending]  -32.78 USDT". Друга сума (USDT) без
   // символу валюти — не плутається з основною.
+  // v50.2: опора — ДРУГИЙ рядок операції («Dec 15, 2026  -11.52 USDT»), він є
+  // в кожної. Нічого не відкидаємо мовчки: загублений «−» беремо з рядка USDT
+  // (або вважаємо витратою), нечитану дату — із сусідніх операцій (список іде
+  // за датою), нечитану суму — з USDT. Сумнівне має warn і видно у вікні
+  // перевірки; unread — скільки рядків прочитати не вдалося зовсім.
   function parseOkxShotText(lines){
     var amtRe = /([+\-–—−])?\s*(UAH|USD|EUR|\$|€|₴)\s*(\d[\d,\s]*(?:[.,]\d{1,2})?)/i;
     // Пробіл після коми OCR часто губить: «Dec 12,2026» (так читались усі
     // дати 12 грудня на скріні Іллі) — тож і кома, і пробіли необов'язкові.
     var dateRe = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*(\d{1,2})\s*[,.]?\s*(\d{4})/i;
-    var out = [], skipped = 0;
-    for (var i = 0; i < lines.length; i++){
-      var line = lines[i].replace(/\s+/g, ' ').trim();
-      if (dateRe.test(line)) continue;
-      var am = line.match(amtRe);
-      if (!am) continue;
-      var dm = null;
-      for (var j = i + 1; j <= i + 2 && j < lines.length && !dm; j++){
-        if (amtRe.test(lines[j]) && !dateRe.test(lines[j])) break;
-        dm = lines[j].match(dateRe);
+    var usdtRe = /([+\-–—−])?\s*(\d[\d,]*(?:\.\d+)?)\s*USDT/i;
+    var L = lines.map(function(l){ return l.replace(/\s+/g, ' ').trim(); });
+    var isSub = function(l){ return dateRe.test(l) || /USDT/i.test(l); };
+    var rows = [], skipped = 0, unread = 0;
+    for (var j = 0; j < L.length; j++){
+      if (!isSub(L[j])) continue;
+      var dm = L[j].match(dateRe), um = L[j].match(usdtRe);
+      // Основний рядок — найближчий вище (через один випадковий рядок, якщо
+      // саме там сума), але не другий рядок попередньої операції.
+      var main = null;
+      for (var i = j - 1; i >= 0 && i >= j - 2 && !isSub(L[i]); i--){
+        if (main === null || (!amtRe.test(main) && amtRe.test(L[i]))) main = L[i];
       }
-      if (!dm) continue;
+      if (main === null){ unread++; continue; }
+      var am = main.match(amtRe), raw = null, cut, sign = 0, cur = 'UAH', warn = false;
+      var u = um ? parseFloat(um[2].replace(/,/g, '')) : NaN;
+      var uSign = um && um[1] ? (um[1] === '+' ? 1 : -1) : 0;
+      if (am){
+        cut = am.index;
+        sign = am[1] ? (am[1] === '+' ? 1 : -1) : 0;
+        cur = /UAH|₴/i.test(am[2]) ? 'UAH' : (/EUR|€/i.test(am[2]) ? 'EUR' : 'USD');
+        var pm = parseMoneyText(am[3].replace(/\s/g, ''));
+        raw = pm && pm.value > 0 ? pm.value : null;
+      } else {
+        // «$» прочитано як цифру: «+80.32» замість «+$0.32» — звіряємо з USDT.
+        var nm = main.match(/([+\-–—−])\s*([\dSs][\d,]*\.\d{2})\s*$/);
+        var junk = main.match(/\s[+\-–—−]\s*\S*\d\S*$/); // нечитана сума — не частина назви
+        cut = nm ? nm.index : (junk ? junk.index : main.length);
+        if (nm){
+          sign = nm[1] === '+' ? 1 : -1; cur = 'USD';
+          [nm[2].slice(1), nm[2]].forEach(function(t){
+            var v = parseFloat(t.replace(/,/g, ''));
+            if (raw === null && v > 0 && u > 0 && Math.abs(v - u) <= Math.max(0.02, u * 0.05)) raw = v;
+          });
+        }
+      }
       // Зліва від назви — кругла іконка Tether, яку OCR читає як "T]", "TF)",
       // "F" тощо: короткі обривки з дужками/символами або одна літера.
-      var words = line.slice(0, am.index).trim().split(' ');
+      var words = main.slice(0, cut).trim().split(' ');
       while (words.length > 1 && (/^\S{0,3}[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9.]\S{0,2}$/.test(words[0]) || /^\S$/.test(words[0]))) words.shift();
       var merchant = words.join(' ').replace(/^[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]+/, '').slice(0, 60);
-      var sign = am[1] ? (am[1] === '+' ? 1 : -1) : 0;
-      if (!sign || OKX_SKIP_RE.test(merchant)){ skipped++; continue; }
-      var cur = /UAH|₴/i.test(am[2]) ? 'UAH' : (/EUR|€/i.test(am[2]) ? 'EUR' : 'USD');
-      var pm = parseMoneyText(am[3].replace(/\s/g, ''));
-      if (!pm || !(pm.value > 0)) continue;
-      var y = Number(dm[3]), mo = OKX_MONTHS[dm[1].slice(0, 3).toLowerCase()], d = Number(dm[2]);
+      var skip = OKX_SKIP_RE.test(merchant);
+      if (raw === null && !skip){
+        // Лише USDT з крапкою: «0.317 805» читається як «805 USDT» — уривку
+        // довіряти не можна ($805 замість $0.32), краще чесно «не прочитано».
+        if (u >= 0.01 && um[2].indexOf('.') !== -1){ raw = Math.round(u * 100) / 100; cur = 'USD'; warn = true; }
+        else { unread++; continue; }
+      }
+      // Переказ/поповнення теж лишаємо в rows — його дата допомагає сусідам.
+      if (!sign) sign = uSign || (/reward|cashback/i.test(merchant) ? 1 : -1);
+      rows.push({ skip: skip, date: dm ? { y: Number(dm[3]), m: OKX_MONTHS[dm[1].slice(0, 3).toLowerCase()], d: Number(dm[2]) } : null,
+        merchant: merchant || 'OKX Card', cur: cur, value: sign < 0 ? raw : -raw, pending: /pending/i.test(L[j]), warn: warn });
+    }
+    var out = [];
+    rows.forEach(function(r, k){
+      if (r.skip){ skipped++; return; }
+      var dt = r.date, warn = r.warn;
+      if (!dt){
+        var p = k - 1, n = k + 1;
+        while (p >= 0 && !rows[p].date) p--;
+        while (n < rows.length && !rows[n].date) n++;
+        var a = p >= 0 ? rows[p].date : null, b = n < rows.length ? rows[n].date : null;
+        dt = a || b;
+        if (!dt){ unread++; return; }
+        if (!(a && b && a.y === b.y && a.m === b.m && a.d === b.d)) warn = true; // межа двох днів
+      }
       // Витрата — додатна сума, повернення/кешбек (Card rewards) — від'ємна:
       // так їх і читає applyOkx.
-      var value = sign < 0 ? pm.value : -pm.value;
-      out.push({ y: y, m: mo, d: d, merchant: merchant || 'OKX Card', cur: cur, value: value, pending: /pending/i.test(dm.input) });
-    }
-    return { items: out, skipped: skipped };
+      out.push({ y: dt.y, m: dt.m, d: dt.d, merchant: r.merchant, cur: r.cur, value: r.value, pending: r.pending, warn: warn });
+    });
+    return { items: out, skipped: skipped, unread: unread };
   }
   function okxShotKey(it, n){
     var iso = it.y + '-' + pad2(it.m + 1) + '-' + pad2(it.d) + 'T12:00:00';
@@ -2604,6 +2668,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var row = document.createElement('div'); row.className = 'okx-rev-row';
       var name = document.createElement('span'); name.className = 'okx-rev-name';
       name.textContent = (e.it.value < 0 ? '↩ ' : '') + e.it.merchant;
+      if (e.it.warn){ var wn = document.createElement('small'); wn.style.cssText = 'display:block; color:var(--warn-text); font-size:var(--fs-xs);'; wn.textContent = 'перевір суму й день'; name.appendChild(wn); }
       var cur = document.createElement('span'); cur.className = 'okx-rev-cur';
       cur.textContent = e.it.cur === 'UAH' ? '₴' : (e.it.cur === 'EUR' ? '€' : '$');
       var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
@@ -2640,13 +2705,13 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var T = await loadTesseract();
       var worker = await T.createWorker('eng');
       stage = 'read';
-      var items = [], skipped = 0;
+      var items = [], skipped = 0, unread = 0;
       try {
         for (var f = 0; f < files.length; f++){
           setOkxShotBusy('розпізнаю' + (files.length > 1 ? ' ' + (f + 1) + '/' + files.length : '') + '…');
           var res = await worker.recognize(files[f]);
           var parsed = parseOkxShotText(ocrRows(res.data));
-          items = items.concat(parsed.items); skipped += parsed.skipped;
+          items = items.concat(parsed.items); skipped += parsed.skipped; unread += parsed.unread;
         }
       } finally { worker.terminate(); }
       setOkxShotBusy('');
@@ -2678,17 +2743,21 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         alertModal('Усі операції за ' + dayLabel + ' з цього скріна (' + dayItems.length + ') вже додано раніше.');
         return;
       }
-      okxReviewModal('OKX · ' + dayLabel, fresh, '', async function(entries){
+      okxReviewModal('OKX · ' + dayLabel, fresh, unread ? 'Не вдалося прочитати рядків: ' + unread + '. Звір зі скріном.' : '', async function(entries){
+        // v50.2: спершу ВСІ операції на телефон одразу, а в таблицю — потім, у
+        // фоні. Раніше кожна чекала відповіді таблиці, і якщо посеред цього
+        // перемкнутись в інший застосунок, лишалась тільки перша (15 грудня у
+        // Іллі: 1 з 4). Що не встигло дійти — дошле loadAndSync.
+        var recs = entries.map(function(e){
+          var it = e.it;
+          if (e.edited != null && e.edited > 0) it = Object.assign({}, it, { value: (it.value < 0 ? -1 : 1) * e.edited });
+          return { key: e.key, value: (e.off ? 'x:' : '') + okxShotValue(it) };
+        });
+        recs.forEach(function(r){ localSet(r.key, r.value); });
         setOkxShotBusy('зберігаю…');
-        try {
-          for (var i = 0; i < entries.length; i++){
-            var e = entries[i], it = e.it;
-            if (e.edited != null && e.edited > 0) it = Object.assign({}, it, { value: (it.value < 0 ? -1 : 1) * e.edited });
-            await storage.set(e.key, (e.off ? 'x:' : '') + okxShotValue(it));
-          }
-          await applyOkx();
-        } finally { setOkxShotBusy(''); }
+        try { await applyOkx(); } finally { setOkxShotBusy(''); }
         render();
+        for (var i = 0; i < recs.length; i++) await storage.set(recs[i].key, recs[i].value);
       });
     } catch(e){
       setOkxShotBusy('');
