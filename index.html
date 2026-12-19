@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.5 · Mono: точніший текст помилки</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.6 · Mono сам відновлюється після відмов</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2281,6 +2281,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       }
       var rejectCount = rejected ? Number(localGet('mono-reject-count') || 0) + 1 : 0;
       localSet('mono-reject-count', String(rejectCount));
+      // Самовідновлення (v50.6): Ілля 19.12 «перевставив той самий токен» — і
+      // запрацювало, бо збереження скинуло запам'ятований рахунок. Застарілий
+      // id рахунку (перевипуск картки/токена) банк відхиляє, а браузер бачить
+      // лише обрив. Тож після 2 відмов поспіль забуваємо рахунок і наступна
+      // спроба заново питає client-info.
+      if (rejected && rejectCount >= 2) localRemove('mono-account');
       var msg = e && e.status === 429 ? 'Монобанк просить зачекати хвилину'
               : (e && (e.status === 401 || e.status === 403)) ? 'токен недійсний — встав новий'
               : rejected ? 'зв\'язок із Монобанком є, але запит виписки він відхилив (причину браузер не показує)'
