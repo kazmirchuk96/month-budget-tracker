@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.4 · Mono: наполегливі спроби при спільному токені</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.5 · Mono: точніший текст помилки</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2283,7 +2283,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       localSet('mono-reject-count', String(rejectCount));
       var msg = e && e.status === 429 ? 'Монобанк просить зачекати хвилину'
               : (e && (e.status === 401 || e.status === 403)) ? 'токен недійсний — встав новий'
-              : rejected ? 'Монобанк відхилив запит — найчастіше через ліміт: 1 запит на хвилину на токен, а цим токеном користуються й інші застосунки'
+              : rejected ? 'зв\'язок із Монобанком є, але запит виписки він відхилив (причину браузер не показує)'
               : netErr ? 'немає зв\'язку з Монобанком — перевір інтернет'
               : (e && e.message) || 'немає зв\'язку';
       localSet('mono-last-error', msg);
