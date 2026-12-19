@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.6 · Mono сам відновлюється після відмов</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.7 · історія днів без поділу на тижні</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -3371,12 +3371,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
   function appendDayHistoryRows(outer, key, calc, fromDay, toDay, idFor){
     var m = ensureMonth(key);
-    // Рядки — у згрупованих списках (.glist), по одному на тиждень.
+    // Один суцільний список (.glist). Групування по тижнях прибрано за
+    // проханням Іллі (v50.7): «не має сенсу і виглядає незручно».
     var container = null;
     function newGroup(){ container = document.createElement('div'); container.className = 'glist'; outer.appendChild(container); }
     var runHigh = null; // найновіший (більший номер) день поточної порожньої серії
-    var showWeekLabels = (toDay - fromDay + 1) > 7;
-    var lastWeek = null;
     function flushRun(runLow){
       if (runHigh === null) return;
       if (runHigh - runLow + 1 < EMPTY_RUN_GROUP_MIN){
@@ -3387,14 +3386,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       runHigh = null;
     }
     for (var d = toDay; d >= fromDay; d--){
-      var wk = weekNumOfDay(key, d);
-      if (showWeekLabels && wk !== lastWeek){
-        flushRun(d + 1); // серія порожніх днів не перетинає межу тижня
-        lastWeek = wk;
-        var wr = weekRange(key, wk, calc.N);
-        outer.appendChild(buildWeekLabel(wk, wr.start, wr.end));
-        newGroup();
-      }
       if (!container) newGroup();
       var a = actualOf(m, d);
       if (a === null){
