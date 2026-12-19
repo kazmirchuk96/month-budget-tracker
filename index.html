@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.3 · Mono: точна причина помилки, без зависань</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.4 · Mono: наполегливі спроби при спільному токені</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -2230,7 +2230,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // інакше банк відмовляє, а браузер iPhone показує це як «Load failed»
   // (скрін Іллі). Замість запиту — відлік і запит сам, щойно можна.
   var monoRetryTimer = null, monoCountdown = null, monoAutoRetried = false;
-  var monoErrShown = false;
+  var monoErrShown = false, monoRetryRun = 0;
   function monoScheduleRetry(ms, why){
     clearTimeout(monoRetryTimer); clearInterval(monoCountdown);
     var at = Date.now() + ms;
@@ -2264,7 +2264,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       localSet('mono-last-sync', new Date().toISOString());
       localRemove('mono-last-error');
       localRemove('mono-reject-count');
-      monoAutoRetried = false;
+      monoAutoRetried = false; monoRetryRun = 0;
       if (changed) render();
     } catch(e){
       // Обрив зв'язку (Safari: «Load failed», Chrome: «Failed to fetch»): найчастіше
@@ -2283,13 +2283,22 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       localSet('mono-reject-count', String(rejectCount));
       var msg = e && e.status === 429 ? 'Монобанк просить зачекати хвилину'
               : (e && (e.status === 401 || e.status === 403)) ? 'токен недійсний — встав новий'
-              : (rejected && rejectCount >= 2) ? 'Монобанк відхиляє запит — схоже, токен недійсний. Встав новий токен з api.monobank.ua'
-              : rejected ? 'Монобанк відхилив запит (ліміт 1 запит на хвилину або недійсний токен)'
+              : rejected ? 'Монобанк відхилив запит — найчастіше через ліміт: 1 запит на хвилину на токен, а цим токеном користуються й інші застосунки'
               : netErr ? 'немає зв\'язку з Монобанком — перевір інтернет'
               : (e && e.message) || 'немає зв\'язку';
       localSet('mono-last-error', msg);
       if (e && (e.status === 401 || e.status === 403)) localRemove('mono-account');
-      if ((netErr || (e && e.status === 429)) && !monoAutoRetried){
+      // Ліміт спільний на токен: якщо інший застосунок із тим самим токеном
+      // питає виписку щохвилини, ми влучаємо в ту ж хвилину знову й знову.
+      // Тож не здаємось: поки сторінка відкрита, пробуємо через ВИПАДКОВІ
+      // 70–130 с (до 12 разів поспіль), щоб розійтись із ним у часі.
+      if ((rejected || (e && e.status === 429)) && monoRetryRun < 12 && !document.hidden){
+        monoRetryRun++;
+        monoSyncing = false;
+        monoScheduleRetry(70000 + Math.floor(Math.random() * 60000), msg + '. Спроба ' + monoRetryRun + ' з 12.');
+        return;
+      }
+      if (netErr && !rejected && !monoAutoRetried){
         monoAutoRetried = true;
         monoSyncing = false;
         monoScheduleRetry(MONO_MIN_GAP_MS, msg + '.');
@@ -3017,7 +3026,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       action: monoToken() && past ? monoPullButton(key, d) : null,
       waitId: key + ':' + d,
       emptySub: !monoToken() ? 'не підключено' : (past ? 'можна підтягнути' : 'операцій ще немає'),
-      errorSub: monoToken() && !past && localGet('mono-last-error') ? 'не оновлюється — див. Налаштування' : '',
+      errorSub: monoToken() && !past && localGet('mono-last-error') ? 'Монобанк відхиляє запит, пробую ще' : '',
       txCfg: { onRemoveTx: toggleMonoTx(key, d), onEditTx: editMonoTx(key, d), txOriginal: function(r){ return { value: r.amt, cur: 'UAH' }; } },
       onChange: function(v){ mono = v; updateDelta(); } }));
     list.appendChild(buildAutoSource(key, d, parts, 'okx', 'OKX', {
