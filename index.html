@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.2 · скрін OKX: операції більше не губляться</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.3 · Mono: точна причина помилки, без зависань</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -1723,7 +1723,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     if (newMono !== monoToken()){
       // Новий токен — інша людина/картка: забуваємо вибраний рахунок і стан.
       if (newMono) localSet('mono-token', newMono); else localRemove('mono-token');
-      ['mono-account', 'mono-account-pan', 'mono-last-sync', 'mono-last-error', 'mono-last-try'].forEach(localRemove);
+      ['mono-account', 'mono-account-pan', 'mono-last-sync', 'mono-last-error', 'mono-last-try', 'mono-reject-count'].forEach(localRemove);
       updateMonoStatusUI();
       if (newMono) monoSync(true);
     }
@@ -1978,8 +1978,16 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // з'явилось автопідтягування. Дні до того Ілля вносив вручну однією сумою.
   // Однакова на всіх пристроях (трекер одного користувача).
   function monoAutoFrom(){ return '2026-12-05'; }
+  // Тайм-аут 25 с: завислий запит (iPhone приспав вкладку) інакше тримав би
+  // monoSyncing=true, і до перезавантаження сторінки Mono більше не оновлювався.
+  async function monoFetch(url, opts){
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 25000) : null;
+    try { return await fetch(url, Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {})); }
+    finally { if (timer) clearTimeout(timer); }
+  }
   async function monoGet(path){
-    var res = await fetch(MONO_API + path, { headers: { 'X-Token': monoToken() } });
+    var res = await monoFetch(MONO_API + path, { headers: { 'X-Token': monoToken() } });
     var body = null;
     try { body = await res.json(); } catch(e){}
     if (!res.ok){
@@ -2222,6 +2230,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   // інакше банк відмовляє, а браузер iPhone показує це як «Load failed»
   // (скрін Іллі). Замість запиту — відлік і запит сам, щойно можна.
   var monoRetryTimer = null, monoCountdown = null, monoAutoRetried = false;
+  var monoErrShown = false;
   function monoScheduleRetry(ms, why){
     clearTimeout(monoRetryTimer); clearInterval(monoCountdown);
     var at = Date.now() + ms;
@@ -2254,16 +2263,29 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       var changed = applyMonoStatement(txs, from, to, { auto: true });
       localSet('mono-last-sync', new Date().toISOString());
       localRemove('mono-last-error');
+      localRemove('mono-reject-count');
       monoAutoRetried = false;
       if (changed) render();
     } catch(e){
       // Обрив зв'язку (Safari: «Load failed», Chrome: «Failed to fetch»): найчастіше
       // це відмова банку через ліміт — вона приходить без CORS-заголовків, і
       // браузер бачить лише обрив. Повторюємо один раз самі за хвилину.
-      var netErr = e && !e.status && (e.name === 'TypeError' || /load failed|failed to fetch|network/i.test(e.message || ''));
+      var netErr = e && !e.status && (e.name === 'TypeError' || e.name === 'AbortError' || /load failed|failed to fetch|network|abort/i.test(e.message || ''));
+      // Помилки Монобанк віддає БЕЗ CORS-заголовка, тож браузер бачить лише
+      // обрив — і недійсний токен, і ліміт виглядають однаково. Перевіряємо
+      // загальнодоступну адресу (вона CORS дозволяє): відповідає — значить
+      // інтернет є, а наш запит банк саме ВІДХИЛИВ.
+      var rejected = false;
+      if (netErr){
+        try { var probe = await monoFetch(MONO_API + '/bank/currency'); rejected = !!probe && (probe.ok || probe.status === 429); } catch(pe){}
+      }
+      var rejectCount = rejected ? Number(localGet('mono-reject-count') || 0) + 1 : 0;
+      localSet('mono-reject-count', String(rejectCount));
       var msg = e && e.status === 429 ? 'Монобанк просить зачекати хвилину'
               : (e && (e.status === 401 || e.status === 403)) ? 'токен недійсний — встав новий'
-              : netErr ? 'Монобанк не відповів (ліміт 1 запит на хвилину або немає інтернету)'
+              : (rejected && rejectCount >= 2) ? 'Монобанк відхиляє запит — схоже, токен недійсний. Встав новий токен з api.monobank.ua'
+              : rejected ? 'Монобанк відхилив запит (ліміт 1 запит на хвилину або недійсний токен)'
+              : netErr ? 'немає зв\'язку з Монобанком — перевір інтернет'
               : (e && e.message) || 'немає зв\'язку';
       localSet('mono-last-error', msg);
       if (e && (e.status === 401 || e.status === 403)) localRemove('mono-account');
@@ -2276,6 +2298,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     } finally {
       monoSyncing = false;
       if (!monoRetryTimer) updateMonoStatusUI();
+      var hadErr = !!localGet('mono-last-error');
+      if (hadErr !== monoErrShown){ monoErrShown = hadErr; render(); }
     }
   }
   // Повернення до застосунку (розблокував телефон, перемкнувся з банку) —
@@ -2944,7 +2968,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     else if (changed) sub = 'змінено вручну';
     else if (tx.length) sub = srcOpsSub(tx);
     else sub = extra.emptySub || '';
-    return buildSource({ key: key, d: d, field: f, label: label, value: val, sub: sub,
+    // Помилка автооновлення — видно прямо на картці, а не лише в налаштуваннях
+    // (Ілля 4 дні не знав, що Mono не оновлюється).
+    var subWarn = false;
+    if (extra.errorSub){ sub = extra.errorSub; subWarn = true; }
+    return buildSource({ key: key, d: d, field: f, label: label, value: val, sub: sub, subWarn: subWarn,
       tx: parts.legacy ? [] : tx, txCfg: extra.txCfg, action: extra.action, waitId: extra.waitId,
       restore: changed ? { value: autoV, onClick: function(){ var pt = {}; pt[f] = autoV; pt[f + 'Manual'] = false; setDayParts(key, d, pt); render(); } } : null,
       onInput: function(v){
@@ -2989,6 +3017,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       action: monoToken() && past ? monoPullButton(key, d) : null,
       waitId: key + ':' + d,
       emptySub: !monoToken() ? 'не підключено' : (past ? 'можна підтягнути' : 'операцій ще немає'),
+      errorSub: monoToken() && !past && localGet('mono-last-error') ? 'не оновлюється — див. Налаштування' : '',
       txCfg: { onRemoveTx: toggleMonoTx(key, d), onEditTx: editMonoTx(key, d), txOriginal: function(r){ return { value: r.amt, cur: 'UAH' }; } },
       onChange: function(v){ mono = v; updateDelta(); } }));
     list.appendChild(buildAutoSource(key, d, parts, 'okx', 'OKX', {
