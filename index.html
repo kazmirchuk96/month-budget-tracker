@@ -615,7 +615,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   </div>
   <div id="months-list" style="display:none;"></div>
 
-  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.7 · історія днів без поділу на тижні</div>
+  <div style="text-align:center; font-size:var(--fs-xs); color:var(--text-muted); opacity:0.5; margin-top:var(--sp-6);">build v50.8 · відхилені оплати OKX не рахуються</div>
 </div>
 
 <input id="okx-shot-input" type="file" accept="image/*" multiple style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" tabindex="-1" aria-hidden="true">
@@ -989,7 +989,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       // Оплати OKX, які iPhone записав у таблицю (див. applyOkx). Записи
       // незмінні — просто копіюємо нові локально.
       if (k.indexOf(OKX_PREFIX) === 0){
-        if (localGet(k) === null){ localSet(k, value); changed = true; }
+        var lv = localGet(k);
+        // Прибрану на іншому пристрої (або зі скріна) операцію прибираємо й тут.
+        if (lv === null || (typeof value === 'string' && value === 'x:' + lv)){ localSet(k, value); changed = true; }
         return;
       }
       if (k.indexOf('month:') === 0){
@@ -2513,6 +2515,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
   var OKX_MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
   // Рух грошей між власними рахунками — не витрата (як перекази в Mono).
+  // Відхилені оплати (v50.8, Ілля): не рахуються. OCR буває криво читає слово.
+  var OKX_DECLINED_RE = /\b(d[eo][cdl1i]{1,4}n[eo]?d|declin\w*|failed|cancel+ed|rejected|reversed)\b/i;
   var OKX_SKIP_RE = /\b(transfer|add funds|withdraw|deposit|top.?up|convert|exchange)\b/i;
   // Слова OCR → рядки екрана: групуємо за вертикаллю, у рядку — зліва направо.
   // Tesseract часто кладе ліву й праву колонку в різні блоки, тому його власним
@@ -2603,7 +2607,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       }
       // Переказ/поповнення теж лишаємо в rows — його дата допомагає сусідам.
       if (!sign) sign = uSign || (/reward|cashback/i.test(merchant) ? 1 : -1);
-      rows.push({ skip: skip, date: dm ? { y: Number(dm[3]), m: OKX_MONTHS[dm[1].slice(0, 3).toLowerCase()], d: Number(dm[2]) } : null,
+      // «Dec 17, 2026 • Declined» — банк відхилив оплату, грошей не списано.
+      var declined = OKX_DECLINED_RE.test(L[j]) || OKX_DECLINED_RE.test(main);
+      rows.push({ skip: skip, declined: declined, date: dm ? { y: Number(dm[3]), m: OKX_MONTHS[dm[1].slice(0, 3).toLowerCase()], d: Number(dm[2]) } : null,
         merchant: merchant || 'OKX Card', cur: cur, value: sign < 0 ? raw : -raw, pending: /pending/i.test(L[j]), warn: warn });
     }
     var out = [];
@@ -2621,7 +2627,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       }
       // Витрата — додатна сума, повернення/кешбек (Card rewards) — від'ємна:
       // так їх і читає applyOkx.
-      out.push({ y: dt.y, m: dt.m, d: dt.d, merchant: r.merchant, cur: r.cur, value: r.value, pending: r.pending, warn: warn });
+      out.push({ y: dt.y, m: dt.m, d: dt.d, merchant: r.merchant, cur: r.cur, value: r.value, pending: r.pending, warn: warn, declined: r.declined });
     });
     return { items: out, skipped: skipped, unread: unread };
   }
@@ -2766,20 +2772,29 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
       // Однакові операції (той самий день, магазин, сума) нумеруємо в межах
       // скріна — так дві оплати по ₴5 у WFP лишаються двома, а повторний
       // імпорт того ж скріна дає ті самі ключі й нічого не дублює.
-      var seen = {}, fresh = [], dup = 0;
+      var seen = {}, fresh = [], dup = 0, declinedOff = [];
       dayItems.forEach(function(it){
         var base = okxShotKey(it, 0);
         seen[base] = (seen[base] || 0) + 1;
         var key = okxShotKey(it, seen[base]);
-        if (localGet(key) !== null) dup++;
+        var have = localGet(key);
+        // Відхилена: нову не додаємо, а вже додану раніше (до v50.8) прибираємо.
+        if (it.declined){ if (have !== null && !/^x:/.test(have)) declinedOff.push({ key: key, value: 'x:' + have }); return; }
+        if (have !== null) dup++;
         else fresh.push({ key: key, it: it });
       });
+      if (declinedOff.length){
+        declinedOff.forEach(function(r){ localSet(r.key, r.value); });
+        await applyOkx(); render();
+        declinedOff.forEach(function(r){ storage.set(r.key, r.value); });
+      }
       if (!dayItems.length){
         alertModal('За ' + dayLabel + ' на скріні операцій немає' + (otherDays ? ' (є ' + otherDays + ' за інші дні — їх додавайте кнопкою «+ скрін» біля відповідного дня)' : '') + '.');
         return;
       }
       if (!fresh.length){
-        alertModal('Усі операції за ' + dayLabel + ' з цього скріна (' + dayItems.length + ') вже додано раніше.');
+        alertModal(declinedOff.length ? 'Прибрано відхилених оплат: ' + declinedOff.length + '.'
+          : (dup ? 'Усі операції за ' + dayLabel + ' з цього скріна (' + dup + ') вже додано раніше.' : 'За ' + dayLabel + ' на скріні лише відхилені оплати — їх не рахую.'));
         return;
       }
       okxReviewModal('OKX · ' + dayLabel, fresh, unread ? 'Не вдалося прочитати рядків: ' + unread + '. Звір зі скріном.' : '', async function(entries){
